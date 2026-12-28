@@ -1,0 +1,25 @@
+{
+  "name": "Sistem Absensi RFID - AHASS DJ JAYA MOTOR",
+  "short_name": "Absensi AHASS",
+  "description": "Sistem Absensi RFID Realtime, Geofencing GPS 10 Meter, & Rekapitulasi 10 Cabang Bengkel Resmi Honda AHASS DJ Jaya Motor.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0D0E11",
+  "theme_color": "#D6001C",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

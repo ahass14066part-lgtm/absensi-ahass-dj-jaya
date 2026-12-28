@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistem Absensi RFID - AHASS DJ JAYA MOTOR</title>
+  <meta name="theme-color" content="#D6001C">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Absensi AHASS">
+  <meta property="og:title" content="Sistem Absensi RFID - AHASS DJ JAYA MOTOR">
+  <meta property="og:description" content="Sistem Absensi RFID Realtime, Geofencing GPS 10 Meter &amp; Rekapitulasi 10 Cabang Bengkel Resmi Honda AHASS DJ Jaya Motor.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="icons/icon-512.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
+  <link rel="shortcut icon" type="image/png" href="icons/favicon-64.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+  <!-- Google Fonts for sleek automotive typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
+    rel="stylesheet">
+  <!-- INJECT_GAS_BRANCH -->
+  <script>
+    if (typeof window.GAS_BRANCH_PARAM === 'undefined') {
+      window.GAS_BRANCH_PARAM = "<?= this.branchParam || '' ?>";
+    }
+  </script>
+
+  <!-- ============================================================ -->
+  <!-- EXECUTIVE CORE: ZERO-DEPENDENCY RESILIENT ENGINE             -->
+  <!-- Anti-Freeze Clock, Immediate Branch Lock & Fast Tab Switching-->
+  <!-- ============================================================ -->
+  <script id="executive-core">
+  (function () {
+    // 1. VISUAL ERROR INTERCEPTOR (Muncul di layar jika ada error JS)
+    window.__appErrors = [];
+    window.onerror = function (msg, url, line, col, err) {
+      var errStr = String(msg);
+      window.__appErrors.push({ msg: errStr, url: url, line: line, col: col });
+      if (typeof document !== 'undefined') {
+        var banner = document.getElementById('debugErrorBanner');
+        if (!banner && document.body) {
+          var fileStr = url ? url.split('/').pop().split('?')[0] : 'inline';
+          banner = document.createElement('div');
+          banner.id = 'debugErrorBanner';
+          banner.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#d6001c;color:#ffffff;font-family:monospace;font-size:12px;padding:8px 16px;z-index:9999999;box-shadow:0 4px 10px rgba(0,0,0,0.5);display:flex;justify-content:space-between;align-items:center;';
+          banner.innerHTML = '<span>⚠️ <b>Diagnostik JS:</b> ' + errStr + ' (' + fileStr + ':' + line + ':' + (col || 0) + ')</span><button onclick="this.parentElement.remove()" style="background:#fff;color:#d6001c;border:none;padding:2px 8px;font-weight:bold;cursor:pointer;border-radius:4px;">Tutup</button>';
+          document.body.prepend(banner);
+        }
+      }
+      return false;
+    };
+
+    // 2. 10 AHASS CABANG MASTER DEFINITION
+    var AHASS_BRANCHES = [
+      { id: 'cabang-01', code: 'AHASS-01', name: 'AHASS DJ Jaya Motor - 01 Pusat', head: 'Bambang Sudibyo' },
+      { id: 'cabang-02', code: 'AHASS-02', name: 'AHASS DJ Jaya Motor - 02 Sudirman', head: 'Hendro Prasetyo' },
+      { id: 'cabang-03', code: 'AHASS-03', name: 'AHASS DJ Jaya Motor - 03 Gatot Subroto', head: 'Tri Haryono' },
+      { id: 'cabang-04', code: 'AHASS-04', name: 'AHASS DJ Jaya Motor - 04 Daan Mogot', head: 'Agus Setiawan' },
+      { id: 'cabang-05', code: 'AHASS-05', name: 'AHASS DJ Jaya Motor - 05 Diponegoro', head: 'Dedi Kurniawan' },
+      { id: 'cabang-06', code: 'AHASS-06', name: 'AHASS DJ Jaya Motor - 06 Fatmawati', head: 'Eko Wahyudi' },
+      { id: 'cabang-07', code: 'AHASS-07', name: 'AHASS DJ Jaya Motor - 07 Margonda', head: 'Fajar Nugraha' },
+      { id: 'cabang-08', code: 'AHASS-08', name: 'AHASS DJ Jaya Motor - 08 Harapan Indah', head: 'Guntur Pamungkas' },
+      { id: 'cabang-09', code: 'AHASS-09', name: 'AHASS DJ Jaya Motor - 09 Serpong', head: 'Iwan Darmawan' },
+      { id: 'cabang-10', code: 'AHASS-10', name: 'AHASS DJ Jaya Motor - 10 Cibubur', head: 'Joko Widodo S.' }
+    ];
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        var savedBr = window.localStorage.getItem('ahass_dj_branches_v1');
+        if (savedBr) {
+          var parsedBr = JSON.parse(savedBr);
+          if (Array.isArray(parsedBr) && parsedBr.length > 0) {
+            AHASS_BRANCHES = parsedBr;
+          }
+        }
+      }
+    } catch (eBrStorage) {}
+    window.__AHASS_BRANCHES = AHASS_BRANCHES;
+
+    // 3. CONTINUOUS LIVE CLOCK & INDONESIAN DATE
+    var HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    var BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+    function tickLiveClock() {
+      var now = new Date();
+      var hh = String(now.getHours()).padStart(2, '0');
+      var mm = String(now.getMinutes()).padStart(2, '0');
+      var ss = String(now.getSeconds()).padStart(2, '0');
+
+      var elClock = document.getElementById('digitalClock');
+      if (elClock) elClock.textContent = hh + ':' + mm + ':' + ss;
+
+      var elDate = document.getElementById('digitalDate');
+      if (elDate) {
+        elDate.textContent = HARI[now.getDay()] + ', ' + now.getDate() + ' ' + BULAN[now.getMonth()] + ' ' + now.getFullYear();
+      }
+
+      var elToday = document.getElementById('todayDateLabel');
+      if (elToday) {
+        elToday.textContent = now.getDate() + ' ' + BULAN[now.getMonth()].substring(0, 3) + ' ' + now.getFullYear();
+      }
+    }
+    window.__tickLiveClock = tickLiveClock;
+    setInterval(tickLiveClock, 1000);
+
+    // 4. INSTANT BRANCH LOCK RESOLVER
+    function resolveBranch(rawParam) {
+      if (!rawParam) return null;
+      var str = String(rawParam).trim();
+      if (!str || str.indexOf('<' + '?') === 0) return null;
+
+      var clean = str.toLowerCase();
+      if (clean === 'admin' || clean === 'pusat' || clean === 'all') {
+        return { isAdmin: true };
+      }
+
+      var num = parseInt(clean.replace(/[^0-9]/g, ''), 10);
+      if (!isNaN(num) && num >= 1 && num <= AHASS_BRANCHES.length) {
+        return AHASS_BRANCHES[num - 1];
+      }
+
+      for (var i = 0; i < AHASS_BRANCHES.length; i++) {
+        var b = AHASS_BRANCHES[i];
+        if (b.id.toLowerCase() === clean || b.code.toLowerCase() === clean ||
+            b.code.toLowerCase() === ('ahass-' + clean.padStart(2, '0')) ||
+            b.id.toLowerCase() === ('cabang-' + clean.padStart(2, '0')) ||
+            b.name.toLowerCase().indexOf(clean) !== -1) {
+          return b;
+        }
+      }
+      return null;
+    }
+
+    function applyImmediateBranchLock(b) {
+      if (!b) return;
+      window.__activeBranchLocked = b;
+
+      if (b.isAdmin) {
+        var pill = document.getElementById('currentBranchLabel');
+        if (pill) pill.textContent = 'Semua Cabang (Pusat)';
+        var role = document.getElementById('userRoleLabel');
+        if (role) role.textContent = 'Super Admin';
+        var name = document.getElementById('userNameLabel');
+        if (name) name.textContent = 'Admin Pusat';
+        document.querySelectorAll('.admin-only').forEach(function(el) { el.style.display = ''; });
+        return;
+      }
+
+      var kioskName = document.getElementById('kioskBranchName');
+      if (kioskName) kioskName.textContent = b.name.toUpperCase();
+
+      var branchPill = document.getElementById('currentBranchLabel');
+      if (branchPill) branchPill.textContent = b.name;
+
+      var roleLabel = document.getElementById('userRoleLabel');
+      if (roleLabel) roleLabel.textContent = 'Operator [' + b.code + ']';
+
+      var nameLabel = document.getElementById('userNameLabel');
+      if (nameLabel) nameLabel.textContent = 'Operator ' + b.name;
+
+      var avatar = document.getElementById('userAvatarText');
+      if (avatar) avatar.textContent = b.code.replace('AHASS-', 'O');
+
+      // Hide all admin tabs for branch operator
+      document.querySelectorAll('.admin-only').forEach(function(el) {
+        el.style.display = 'none';
+      });
+
+      // Save to localStorage/sessionStorage
+      try {
+        var sess = {
+          role: 'operator',
+          branchId: b.id,
+          username: 'operator' + parseInt(b.code.replace(/[^0-9]/g, ''), 10),
+          displayName: 'Operator ' + b.name
+        };
+        if (window.localStorage) {
+          window.localStorage.setItem('ahass_dj_current_session_v1', JSON.stringify(sess));
+        }
+        if (window.sessionStorage) {
+          window.sessionStorage.setItem('ahass_dj_current_session_v1', JSON.stringify(sess));
+        }
+      } catch (eSess) {}
+    }
+    window.__applyImmediateBranchLock = applyImmediateBranchLock;
+
+    function checkAllBranchSources() {
+      // 1. GAS server param
+      if (typeof window.GAS_BRANCH_PARAM !== 'undefined' && window.GAS_BRANCH_PARAM) {
+        var b = resolveBranch(window.GAS_BRANCH_PARAM);
+        if (b) { applyImmediateBranchLock(b); return true; }
+      }
+
+      // 2. Window location query
+      if (typeof window.location !== 'undefined' && window.location.search) {
+        var q = new URLSearchParams(window.location.search);
+        var p = q.get('cabang') || q.get('branch') || q.get('c');
+        if (p) {
+          var b = resolveBranch(p);
+          if (b) { applyImmediateBranchLock(b); return true; }
+        }
+      }
+
+      // 3. Window location hash
+      if (typeof window.location !== 'undefined' && window.location.hash) {
+        var h = window.location.hash.replace(/^#/, '');
+        var hp = new URLSearchParams(h);
+        var p = hp.get('cabang') || hp.get('branch') || hp.get('c') || h;
+        if (p) {
+          var b = resolveBranch(p);
+          if (b) { applyImmediateBranchLock(b); return true; }
+        }
+      }
+
+      // 4. Try parent location if permitted
+      try {
+        if (window.top && window.top !== window && window.top.location && window.top.location.search) {
+          var tq = new URLSearchParams(window.top.location.search);
+          var tp = tq.get('cabang') || tq.get('branch') || tq.get('c');
+          if (tp) {
+            var b = resolveBranch(tp);
+            if (b) { applyImmediateBranchLock(b); return true; }
+          }
+        }
+      } catch (eTop) {}
+
+      // 5. Google Apps Script client API (google.script.url.getLocation)
+      if (typeof google !== 'undefined' && google.script && google.script.url && typeof google.script.url.getLocation === 'function') {
+        google.script.url.getLocation(function(loc) {
+          if (loc && loc.parameter) {
+            var gp = loc.parameter.cabang || loc.parameter.branch || loc.parameter.c;
+            if (gp) {
+              var b = resolveBranch(gp);
+              if (b) applyImmediateBranchLock(b);
+            }
+          }
+        });
+        return true;
+      }
+      return false;
+    }
+
+    // Run branch check immediately and with polling
+    checkAllBranchSources();
+    var pollCount = 0;
+    var pollInterval = setInterval(function () {
+      pollCount++;
+      if (checkAllBranchSources() || pollCount >= 15) {
+        clearInterval(pollInterval);
+      }
+    }, 250);
+
+    // 5. UNIVERSAL TAB SWITCHING EVENT DELEGATION
+    function setupFastTabs() {
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest('.nav-tab');
+        if (btn) {
+          var tabId = btn.getAttribute('data-tab');
+          if (tabId) {
+            document.querySelectorAll('.nav-tab').forEach(function (t) { t.classList.remove('active'); });
+            btn.classList.add('active');
+            document.querySelectorAll('.tab-content').forEach(function (c) {
+              c.classList.remove('active');
+              if (c.id === tabId) c.classList.add('active');
+            });
+          }
+        }
+      });
+    }
+
+    // Initialize when DOM begins loading
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () {
+        tickLiveClock();
+        checkAllBranchSources();
+        setupFastTabs();
+      });
+    } else {
+      tickLiveClock();
+      checkAllBranchSources();
+      setupFastTabs();
+    }
+  })();
+  </script>
+</head>
+
+<body class="theme-honda">
+
+  <!-- Interactive Constellation Particle Background -->
+  <canvas id="particleCanvas" class="particle-background no-print"></canvas>
+
+  <!-- TOP STATUS BAR / HEADER -->
+  <header class="app-header no-print">
+    <div class="header-left">
+      <div class="honda-wing-badge">
+        <img src="logo.jpg" alt="Logo AHASS DJ Jaya Motor" class="brand-logo-img">
+      </div>
+      <div class="brand-info">
+        <div class="brand-subtitle">BENGKEL RESMI SEPEDA MOTOR HONDA</div>
+        <div class="brand-title">AHASS DJ JAYA MOTOR</div>
+      </div>
+    </div>
+
+    <!-- Active Branch Badge & Role Info -->
+    <div class="header-center">
+      <div class="active-branch-pill" id="headerBranchPill" title="Klik untuk berganti cabang / login operator" style="cursor: pointer;">
+        <span class="pulse-dot"></span>
+        <span id="currentBranchLabel">AHASS DJ Jaya Motor</span>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <!-- Voice TTS Status Indicator & Switch -->
+      <button class="icon-btn" id="btnToggleAudio" title="Toggle Suara Pengumuman">
+        <span id="audioIcon">🔊</span>
+        <span class="btn-text">Suara: <strong id="audioStatusText">ON</strong></span>
+      </button>
+
+      <!-- GPS Geofencing Status Badge -->
+      <div class="gps-status-badge" id="gpsStatusBadge" title="Status GPS & Geofencing Radius (Klik untuk cek lokasi)">
+        <span id="gpsIcon">📍</span>
+        <span>GPS: <strong id="gpsBadgeText">SIAP (10m)</strong></span>
+      </div>
+
+      <!-- RFID Scanner Hardware Status -->
+      <div class="rfid-status-badge active" id="rfidHardwareBadge" title="RFID Reader Siap Menerima Scan">
+        <span class="rfid-wave-icon">📡</span>
+        <span>RFID: <strong>READY</strong></span>
+      </div>
+
+      <!-- Current User & Logout -->
+      <div class="user-profile-badge" id="userProfileBadge">
+        <div class="user-avatar" id="userAvatarText">AD</div>
+        <div class="user-meta">
+          <div class="user-role-label" id="userRoleLabel">Super Admin</div>
+          <div class="user-name-label" id="userNameLabel">Admin Pusat</div>
+        </div>
+        <button class="logout-btn" id="btnLogout" title="Keluar / Ganti Akun">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- NAVIGATION TABS (NO-PRINT) -->
+  <nav class="app-nav no-print">
+    <div class="nav-container">
+      <button class="nav-tab active" data-tab="tab-kiosk">
+        <span class="nav-icon">🖥️</span>
+        <span>Layar Absensi RFID</span>
+        <span class="live-pill">LIVE</span>
+      </button>
+      <button class="nav-tab" data-tab="tab-dashboard">
+        <span class="nav-icon">📊</span>
+        <span>Dashboard Cabang</span>
+      </button>
+      <button class="nav-tab" data-tab="tab-laporan">
+        <span class="nav-icon">📑</span>
+        <span>Laporan Bulanan & Cetak</span>
+      </button>
+      <button class="nav-tab" data-tab="tab-karyawan">
+        <span class="nav-icon">👥</span>
+        <span>Data Karyawan & Resign</span>
+      </button>
+      <button class="nav-tab admin-only" data-tab="tab-cabang">
+        <span class="nav-icon">🏢</span>
+        <span>10 Cabang AHASS</span>
+      </button>
+      <button class="nav-tab admin-only" data-tab="tab-whatsapp">
+        <span class="nav-icon">📱</span>
+        <span>Notifikasi WA Terlambat</span>
+        <span class="badge-count" id="waLateCountBadge">0</span>
+      </button>
+      <button class="nav-tab admin-only" data-tab="tab-pengaturan">
+        <span class="nav-icon">⚙️</span>
+        <span>Pengaturan & Akun</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MAIN APP CONTAINER -->
+  <main class="app-main">
+
+    <!-- ========================================== -->
+    <!-- TAB 1: LAYAR UTAMA ABSENSI RFID (KIOSK)    -->
+    <!-- ========================================== -->
+    <section class="tab-content active" id="tab-kiosk">
+      <div class="kiosk-container">
+
+        <!-- Live Clock & Date Banner -->
+        <div class="clock-banner">
+          <div class="clock-left">
+            <div class="clock-title">HONDA AHASS ATTENDANCE SYSTEM</div>
+            <div class="clock-branch-name" id="kioskBranchName">AHASS DJ JAYA MOTOR - CABANG 01 PUSAT</div>
+          </div>
+          <div class="clock-center">
+            <div class="digital-time" id="digitalClock">--:--:--</div>
+            <div class="digital-date" id="digitalDate">Memuat Waktu Bengkel...</div>
+            <script>
+              (function () {
+                try {
+                  if (typeof window.__tickLiveClock === 'function') {
+                    window.__tickLiveClock();
+                  } else {
+                    var now = new Date();
+                    var elC = document.getElementById('digitalClock');
+                    if (elC) elC.textContent = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ':' + String(now.getSeconds()).padStart(2, '0');
+                    var elD = document.getElementById('digitalDate');
+                    var hari = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+                    var bln = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+                    if (elD) elD.textContent = hari[now.getDay()] + ', ' + now.getDate() + ' ' + bln[now.getMonth()] + ' ' + now.getFullYear();
+                  }
+                  if (window.__activeBranchLocked && typeof window.__applyImmediateBranchLock === 'function') {
+                    window.__applyImmediateBranchLock(window.__activeBranchLocked);
+                  }
+                } catch (e) {}
+              })();
+            </script>
+          </div>
+          <div class="clock-right">
+            <div class="shift-info-card">
+              <div class="shift-label">JAM KERJA BENGKEL</div>
+              <div class="shift-val" id="kioskShiftHours">08:00 - 17:00 WIB</div>
+              <div class="shift-toleransi" id="kioskShiftToleransi">Batas Masuk: <strong>08:00</strong> WIB</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RFID Tap Interactive Hub -->
+        <div class="kiosk-grid">
+
+          <!-- Left Column: RFID Scan Area & Quick Test -->
+          <div class="kiosk-card scan-card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="card-icon">💳</span>
+                <span>TAP KARTU RFID KARYAWAN</span>
+              </div>
+              <span class="status-indicator-live">STANDBY SCAN</span>
+            </div>
+
+            <div class="rfid-interactive-zone" id="rfidZone">
+              <div class="rfid-animation-rings">
+                <div class="ring r1"></div>
+                <div class="ring r2"></div>
+                <div class="ring r3"></div>
+              </div>
+              <div class="rfid-card-visual">
+                <div class="card-chip"></div>
+                <div class="card-honda-logo">HONDA AHASS</div>
+                <div class="card-rfid-icon">🛜</div>
+                <div class="card-number" id="lastScannedDisplay">TEMPELKAN KARTU RFID</div>
+                <div class="card-holder-name" id="lastScannedHolder">DJ JAYA MOTOR MEMBER CARD</div>
+              </div>
+
+              <!-- Hidden / Direct RFID Input Buffer -->
+              <div class="rfid-input-container">
+                <label for="rfidDirectInput" class="sr-only">Input RFID UID</label>
+                <input type="text" id="rfidDirectInput" placeholder="Ketik UID kartu atau scan RFID..."
+                  autocomplete="off">
+                <button class="btn btn-primary" id="btnSubmitRfid">
+                  <span>Proses Scan</span>
+                </button>
+              </div>
+              <div class="rfid-hint">
+                <small>💡 Sistem otomatis mendeteksi saat kartu RFID / ID Card di-tap di reader USB tanpa perlu klik
+                  tombol.</small>
+              </div>
+            </div>
+
+            <!-- Kartu Peta Lokasi Bengkel Cabang Interaktif (Live Branch Map & Geofence) -->
+            <div class="kiosk-branch-map-card" id="kioskBranchMapCard">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <div class="kiosk-map-header">
+                  <span class="map-icon">📍</span>
+                  <span class="map-title" id="kioskMapTitle">PETA LOKASI BENGKEL CABANG</span>
+                </div>
+                <div class="d-flex gap-1 align-items-center">
+                  <button class="btn btn-sm btn-outline-warning" id="btnForceEarlyLeave" style="font-size: 0.75rem; padding: 3px 9px;" title="Aktifkan mode pulang lebih awal jika ada izin resmi/darurat">
+                    🚪 Mode Pulang Cepat (Izin)
+                  </button>
+                  <a class="btn btn-sm btn-outline-danger" id="btnOpenMapsKiosk" href="#" target="_blank" rel="noopener" style="font-size: 0.75rem; padding: 3px 9px;" title="Buka aplikasi Google Maps navigasi langsung">
+                    🗺️ Google Maps
+                  </a>
+                </div>
+              </div>
+
+              <!-- Interactive Map Viewport -->
+              <div class="branch-map-viewport">
+                <iframe id="kioskMapIframe" class="branch-map-iframe" src="" loading="lazy" allowfullscreen title="Peta Lokasi Cabang AHASS"></iframe>
+                <div class="map-geofence-badge" id="mapGeofenceBadge">
+                  <span class="pulse-dot-green"></span>
+                  <span id="mapRadiusText">Radius Aman: <strong>10 Meter</strong></span>
+                </div>
+              </div>
+
+              <!-- Detail Cabang & Koordinat -->
+              <div class="branch-map-info mt-2">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                  <div>
+                    <div class="map-branch-name" id="mapBranchName">AHASS DJ Jaya Motor</div>
+                    <div class="map-branch-address" id="mapBranchAddress">📍 Memuat alamat cabang...</div>
+                  </div>
+                  <div class="text-end">
+                    <div class="map-branch-coord" id="mapBranchCoord">GPS: -6.185562, 106.871235</div>
+                    <div class="map-branch-head" id="mapBranchHead">Kepala Bengkel: -</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Center/Right Column: Live Scan Result Pop-up Card -->
+          <div class="kiosk-card result-card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="card-icon">👤</span>
+                <span>STATUS TERAKHIR ABSENSI</span>
+              </div>
+              <span class="badge-timestamp" id="lastScanTimestamp">Belum ada scan</span>
+            </div>
+
+            <!-- Result Box: Tepat Waktu / Terlambat (Merah) / Pulang Duluan -->
+            <div class="scan-result-box idle" id="scanResultBox">
+
+              <div class="result-placeholder" id="resultPlaceholder">
+                <div class="placeholder-icon">📭</div>
+                <h3>Silakan Tap Kartu RFID</h3>
+                <p>Tempelkan kartu RFID karyawan pada alat scanner. Nama dan status absensi akan disuarakan otomatis.
+                </p>
+              </div>
+
+              <!-- Panel Kartu Belum Terdaftar -->
+              <div class="result-unregistered d-none" id="resultUnregistered">
+                <div class="result-banner" style="background: rgba(255, 187, 0, 0.15); border-left: 4px solid var(--color-yellow); color: var(--color-yellow);">
+                  <span class="result-badge-icon">⚠️</span>
+                  <div class="result-status-text">KARTU BELUM TERDAFTAR</div>
+                </div>
+                <div style="padding: 16px 20px; text-align: center;">
+                  <p style="margin: 0 0 10px 0; font-size: 0.9rem; color: var(--text-secondary);">
+                    Kartu fisik terbaca oleh scanner, namun nomor ini belum didaftarkan ke karyawan AHASS:
+                  </p>
+                  <div style="background: var(--bg-card); border: 1px dashed rgba(255,187,0,0.4); border-radius: 8px; padding: 12px; margin-bottom: 14px;">
+                    <div style="font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted); letter-spacing: 1px;">Nomor Fisik Kartu:</div>
+                    <div style="font-family: var(--font-mono); font-size: 1.35rem; font-weight: 700; color: #fff; letter-spacing: 2px;" id="unregCardClean">-</div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Raw Scanner USB: <code id="unregCardRaw" style="background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px;">-</code></div>
+                  </div>
+                  <div class="d-flex justify-content-center gap-2 flex-wrap">
+                    <button type="button" class="btn btn-primary" id="btnQuickRegisterCard" style="font-weight: 700;">
+                      ➕ Daftarkan Kartu Ini ke Karyawan
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="btnDismissUnreg">
+                      Tutup
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="result-active d-none" id="resultActive">
+                <!-- Status Banner: Hijau (Tepat Waktu) atau Merah (Terlambat) atau Oranye (Pulang Duluan) -->
+                <div class="result-banner" id="resultBanner">
+                  <span class="result-badge-icon" id="resultBadgeIcon">✅</span>
+                  <div class="result-status-text" id="resultStatusText">ABSENSI MASUK: TEPAT WAKTU</div>
+                </div>
+
+                <div class="result-profile-row">
+                  <div class="profile-photo-wrapper">
+                    <div class="profile-avatar-lg" id="resultAvatar">BM</div>
+                    <div class="avatar-badge" id="resultAvatarBadge">MEK</div>
+                  </div>
+                  <div class="profile-detail">
+                    <h2 class="employee-name-hero" id="resultEmpName">Budi Santoso</h2>
+                    <div class="employee-role-hero" id="resultEmpRole">Kepala Mekanik AHASS</div>
+                    <div class="employee-nik-hero">NIK: <strong id="resultEmpNik">AH-0101</strong> | UID: <span
+                        id="resultEmpUid">98342718</span></div>
+                    <div class="employee-branch-hero" id="resultEmpBranch">Cabang 01 - DJ Jaya Motor Pusat</div>
+                  </div>
+                </div>
+
+                <div class="result-metrics-grid">
+                  <div class="metric-item">
+                    <span class="metric-label">JAM MASUK</span>
+                    <span class="metric-value" id="resultJamMasuk">07:55:12</span>
+                  </div>
+                  <div class="metric-item">
+                    <span class="metric-label">JAM PULANG</span>
+                    <span class="metric-value" id="resultJamPulang">-</span>
+                  </div>
+                  <div class="metric-item highlight-item" id="resultMetricKeterlambatan">
+                    <span class="metric-label">KETERLAMBATAN</span>
+                    <span class="metric-value text-green" id="resultKeterlambatan">0 Menit</span>
+                  </div>
+                  <div class="metric-item" id="resultMetricPulangDuluan">
+                    <span class="metric-label">PULANG DULUAN</span>
+                    <span class="metric-value" id="resultPulangDuluan">-</span>
+                  </div>
+                  <div class="metric-item highlight-item" id="resultMetricGps">
+                    <span class="metric-label">RADIUS LOKASI GPS</span>
+                    <span class="metric-value text-green" id="resultGpsStatus">📍 2m (Dalam Radius 10m)</span>
+                  </div>
+                </div>
+
+                <!-- Location Alert if outside 10 meter radius -->
+                <div class="result-location-alert d-none" id="resultLocationAlert">
+                  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                      <span style="font-weight: 700; color: #FF4D61;">🚨 PERINGATAN: ABSENSI DI LUAR RADIUS 10 METER!</span><br>
+                      <span style="font-size: 0.82rem; color: #E9EDEF;">
+                        Karyawan terdeteksi <strong id="alertDistanceVal" class="text-red">0</strong> meter dari bengkel (Batas radius aman: 10 meter). Terindikasi tidak berada di bengkel saat absensi.
+                      </span>
+                    </div>
+                    <a href="#" target="_blank" class="btn btn-sm btn-danger" id="btnAlertOpenMaps" style="text-decoration: none;">
+                      🗺️ Lacak di Google Maps
+                    </a>
+                  </div>
+                </div>
+
+                <div class="result-speech-bubble" id="resultSpeechBubble">
+                  <span class="voice-wave-anim">🔊</span>
+                  <span class="speech-text" id="resultSpeechText">"Selamat pagi Budi Santoso, absensi masuk tepat waktu
+                    berhasil."</span>
+                </div>
+
+                <!-- WA Alert notification tag if late -->
+                <div class="late-wa-tag d-none" id="resultWaTag">
+                  <span>⚠️ Notifikasi Keterlambatan Otomatis Dikirim ke WhatsApp Admin</span>
+                  <button class="btn btn-sm btn-outline-wa" id="btnPreviewWaLate">Lihat Pesan WA</button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Live Attendance Feed Today -->
+        <div class="kiosk-card stream-card">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="card-icon">📋</span>
+              <span>DAFTAR ABSENSI HARI INI (<span id="todayDateLabel">12 Nov 2026</span>)</span>
+            </div>
+            <div class="stream-stats align-items-center flex-wrap">
+              <span class="badge badge-success">Hadir: <strong id="streamHadirCount">0</strong></span>
+              <span class="badge badge-danger">Terlambat: <strong id="streamTerlambatCount">0</strong></span>
+              <span class="badge badge-warning">Pulang Awal: <strong id="streamPulangAwalCount">0</strong></span>
+              <button class="btn btn-sm btn-success" id="btnPullAttendanceGas"
+                title="Tarik absensi terbaru dari Google Sheets" style="padding: 4px 10px; font-size: 0.8rem;">📥 Tarik
+                Google Sheets</button>
+              <button class="btn btn-sm btn-danger" id="btnClearTodayAttendance"
+                title="Kosongkan absensi hari ini agar bersih" style="padding: 4px 10px; font-size: 0.8rem;">🗑️
+                Kosongkan Hari Ini</button>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table-honda table-striped" id="streamTable">
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>Cabang</th>
+                  <th>NIK & Nama Karyawan</th>
+                  <th>Jabatan</th>
+                  <th>Jam Masuk</th>
+                  <th>Status Masuk</th>
+                  <th>Radius GPS</th>
+                  <th>Jam Pulang</th>
+                  <th>Keterangan Pulang</th>
+                  <th>Total Kerja</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="streamTableBody">
+                <!-- Dynamic stream rows -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 2: DASHBOARD RINGKASAN CABANG          -->
+    <!-- ========================================== -->
+    <section class="tab-content" id="tab-dashboard">
+      <div class="dashboard-container">
+
+        <!-- Welcome Hero Banner -->
+        <div class="dash-hero">
+          <div class="dash-hero-content">
+            <span class="badge-branch-tag" id="dashBranchTag">Semua Cabang</span>
+            <h1>Ringkasan Absensi Bengkel AHASS DJ Jaya Motor</h1>
+            <p>Pantau kedisiplinan mekanik & staf seluruh cabang secara realtime dengan deteksi keterlambatan otomatis.
+            </p>
+          </div>
+          <div class="dash-hero-stats">
+            <div class="hero-stat-box">
+              <div class="hero-stat-num text-red" id="dashTotalLateMonth">0</div>
+              <div class="hero-stat-label">Total Telat Bulan Ini</div>
+            </div>
+            <div class="hero-stat-box">
+              <div class="hero-stat-num text-green" id="dashTotalOntimeMonth">0</div>
+              <div class="hero-stat-label">Tepat Waktu</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 KPI Summary Cards -->
+        <div class="kpi-grid">
+          <div class="kpi-card border-honda">
+            <div class="kpi-icon bg-red">👥</div>
+            <div class="kpi-details">
+              <div class="kpi-value" id="kpiTotalKaryawan">0</div>
+              <div class="kpi-label">Total Karyawan Aktif</div>
+              <small class="kpi-sub" id="kpiResignCount">0 Resign / Nonaktif</small>
+            </div>
+          </div>
+          <div class="kpi-card border-green">
+            <div class="kpi-icon bg-green">✅</div>
+            <div class="kpi-details">
+              <div class="kpi-value" id="kpiHadirHariIni">0</div>
+              <div class="kpi-label">Hadir Hari Ini</div>
+              <small class="kpi-sub" id="kpiPersenHadir">0% dari total staf</small>
+            </div>
+          </div>
+          <div class="kpi-card border-danger">
+            <div class="kpi-icon bg-danger">⏰</div>
+            <div class="kpi-details">
+              <div class="kpi-value text-red" id="kpiTerlambatHariIni">0</div>
+              <div class="kpi-label">Terlambat Hari Ini</div>
+              <small class="kpi-sub text-red">⚠️ Notif WA terkirim</small>
+            </div>
+          </div>
+          <div class="kpi-card border-warning">
+            <div class="kpi-icon bg-warning">🚪</div>
+            <div class="kpi-details">
+              <div class="kpi-value text-warning" id="kpiPulangDuluanHariIni">0</div>
+              <div class="kpi-label">Pulang Duluan</div>
+              <small class="kpi-sub">Sebelum jam kerja usai</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sorotan Kedisiplinan: Karyawan Teladan & Peringatan Sering Terlambat -->
+        <div class="discipline-highlight-grid mt-3 mb-4">
+          <!-- Card Karyawan Paling Teladan -->
+          <div class="discipline-card card-teladan">
+            <div class="discipline-badge">
+              <span>🏆 KARYAWAN PALING TELADAN (HADIR TEPAT WAKTU)</span>
+              <span class="badge badge-success">DISIPLIN PAGI</span>
+            </div>
+            <div class="discipline-content">
+              <div class="discipline-avatar avatar-teladan">🏅</div>
+              <div class="discipline-info">
+                <h3 id="highlightTeladanName">Memuat data...</h3>
+                <div class="discipline-role" id="highlightTeladanRole">Mekanik / SA</div>
+                <div class="discipline-desc" id="highlightTeladanDesc">
+                  <span>Hadir tepat waktu & selalu datang awal</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card Peringatan Sering Terlambat -->
+          <div class="discipline-card card-warning-late">
+            <div class="discipline-badge">
+              <span>⚠️ PERINGATAN KARYAWAN SERING TERLAMBAT</span>
+              <span class="badge badge-danger">PERLU PEMBINAAN</span>
+            </div>
+            <div class="discipline-content">
+              <div class="discipline-avatar avatar-warning">⏰</div>
+              <div class="discipline-info">
+                <h3 id="highlightLateName">Memuat data...</h3>
+                <div class="discipline-role" id="highlightLateRole">Mekanik / Staf</div>
+                <div class="discipline-desc" id="highlightLateDesc">
+                  <span>Akumulasi keterlambatan tertinggi</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 10 Cabang Quick Grid Overview -->
+        <div class="dashboard-card">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="card-icon">🏢</span>
+              <span>STATUS KEHADIRAN 10 CABANG AHASS HARI INI</span>
+            </div>
+            <div class="card-action d-flex gap-2 flex-wrap">
+              <button class="btn btn-sm btn-success" id="btnPullBranchesDash"
+                title="Tarik nama, alamat, & kepala cabang dari Google Sheets">📥 Tarik Data Cabang dari Google
+                Sheets</button>
+              <button class="btn btn-sm btn-danger" id="btnResetRingkasanDash"
+                title="Kosongkan seluruh riwayat absensi demo agar ringkasan menjadi 0">🗑️ Reset Ringkasan Absensi
+                (0)</button>
+              <button class="btn btn-sm btn-secondary" id="btnRefreshDash">🔄 Refresh Data</button>
+            </div>
+          </div>
+          <div class="branches-overview-grid" id="branchesOverviewGrid">
+            <!-- 10 branch cards dynamically populated -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 3: LAPORAN BULANAN & CETAK EXCEL / PDF  -->
+    <!-- ========================================== -->
+    <section class="tab-content" id="tab-laporan">
+      <div class="laporan-container">
+
+        <!-- Filter Controls Bar (No-Print) -->
+        <div class="filter-card no-print">
+          <div class="filter-header">
+            <div class="filter-title">
+              <span class="card-icon">🔍</span>
+              <span>FILTER & PERIODE LAPORAN BULANAN</span>
+            </div>
+            <div class="filter-actions" style="flex-wrap: wrap; gap: 8px; align-items: center;">
+              <div class="report-view-toggle" style="display: inline-flex; background: rgba(15, 23, 42, 0.85); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 3px; gap: 4px;">
+                <button type="button" class="btn btn-sm btn-primary" id="btnReportViewMatrix" style="padding: 6px 12px; font-size: 0.8rem;">
+                  <span>📊 Matriks Per Cabang</span>
+                </button>
+                <button type="button" class="btn btn-sm btn-secondary" id="btnReportViewDetail" style="padding: 6px 12px; font-size: 0.8rem; background: transparent; border-color: transparent;">
+                  <span>📋 Log Harian</span>
+                </button>
+              </div>
+              <button class="btn btn-primary" id="btnGenerateGasRecap" title="Buat atau perbarui tab Rekap Cabang (Tgl 1-31) di Google Sheets" style="background: linear-gradient(135deg, #1F3B73, #2c5282); border-color: #3b82f6;">
+                <span>☁️ Update Rekap Sheets</span>
+              </button>
+              <button class="btn btn-success" id="btnExportExcel">
+                <span>📊 Export ke Excel (.xls)</span>
+              </button>
+              <button class="btn btn-danger" id="btnPrintPdf">
+                <span>🖨️ Cetak / Simpan PDF</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="filter-form-grid">
+            <div class="form-group">
+              <label for="filterBulan">Pilih Bulan:</label>
+              <select id="filterBulan" class="form-control">
+                <option value="1">Januari</option>
+                <option value="2">Februari</option>
+                <option value="3">Maret</option>
+                <option value="4">April</option>
+                <option value="5">Mei</option>
+                <option value="6">Juni</option>
+                <option value="7">Juli</option>
+                <option value="8">Agustus</option>
+                <option value="9">September</option>
+                <option value="10">Oktober</option>
+                <option value="11" selected>November</option>
+                <option value="12">Desember</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="filterTahun">Pilih Tahun:</label>
+              <select id="filterTahun" class="form-control">
+                <option value="2025">2025</option>
+                <option value="2026" selected>2026</option>
+                <option value="2027">2027</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="filterCabang">Filter Cabang Bengkel:</label>
+              <select id="filterCabang" class="form-control">
+                <option value="ALL">-- SEMUA 10 CABANG --</option>
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="filterStatus">Status Kehadiran:</label>
+              <select id="filterStatus" class="form-control">
+                <option value="ALL">Semua Status</option>
+                <option value="TERLAMBAT">Hanya yang TERLAMBAT (Merah)</option>
+                <option value="TEPAT_WAKTU">Hanya yang Tepat Waktu</option>
+                <option value="PULANG_AWAL">Hanya yang Pulang Duluan</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="filterCariNama">Cari Karyawan / NIK:</label>
+              <input type="text" id="filterCariNama" class="form-control" placeholder="Ketik nama / NIK / UID...">
+            </div>
+
+            <div class="form-group d-flex align-end">
+              <button class="btn btn-primary w-100" id="btnTerapkanFilter">
+                <span>Filter Laporan</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PRINTABLE REPORT WRAPPER -->
+        <div class="printable-report" id="printableReport">
+
+          <!-- Official AHASS Kop Surat / Report Header (Always visible in print & screen) -->
+          <div class="report-header">
+            <div class="report-logo-honda">
+              <div class="honda-wing-badge print-wing" style="padding: 2px;">
+                <img src="logo.jpg" alt="Logo AHASS DJ Jaya Motor" class="brand-logo-img"
+                  style="width: 54px; height: 54px;">
+              </div>
+              <div class="report-title-block">
+                <h2 class="print-bengkel-title">BENGKEL RESMI HONDA AHASS DJ JAYA MOTOR</h2>
+                <div class="print-sub-title">LAPORAN REKAPITULASI ABSENSI & KEDISIPLINAN KARYAWAN</div>
+                <div class="print-meta-line" id="reportMetaLine">
+                  Periode: <strong>November 2026</strong> | Cabang: <strong id="reportBranchText">Semua Cabang (10
+                    Cabang)</strong>
+                </div>
+              </div>
+            </div>
+            <div class="report-date-block">
+              <div class="report-print-time">Dicetak: <span id="reportPrintDate">12/11/2026 17:00</span></div>
+              <div class="report-rule-badge" id="reportRuleBadge">Pagi: 08:00 - 16:00 | Siang: 13:00 - 21:00 WITA</div>
+            </div>
+          </div>
+
+          <!-- MATRIX VIEW CONTAINER (REKAPITULASI BULANAN PER CABANG TGL 1-31) -->
+          <div id="reportMatrixContainer" class="report-matrix-container">
+            <!-- Dynamically populated per-branch recap matrix matching Sheets layout -->
+          </div>
+
+          <!-- DETAIL LOG VIEW CONTAINER (TAMPILAN LOG HARIAN LAMA) -->
+          <div id="reportDetailContainer" class="d-none">
+            <!-- Summary Metric Cards for Report -->
+            <div class="report-summary-bar">
+              <div class="rep-stat-item">
+                <span class="rep-stat-label">TOTAL ABSEN:</span>
+                <span class="rep-stat-val" id="repStatTotal">0</span>
+              </div>
+              <div class="rep-stat-item rep-stat-ontime">
+                <span class="rep-stat-label">TEPAT WAKTU:</span>
+                <span class="rep-stat-val" id="repStatOntime">0</span>
+              </div>
+              <div class="rep-stat-item rep-stat-late">
+                <span class="rep-stat-label">TOTAL TERLAMBAT (MERAH):</span>
+                <span class="rep-stat-val text-red" id="repStatLate">0</span>
+              </div>
+              <div class="rep-stat-item rep-stat-early">
+                <span class="rep-stat-label">PULANG AWAL:</span>
+                <span class="rep-stat-val" id="repStatEarly">0</span>
+              </div>
+              <div class="rep-stat-item rep-stat-late">
+                <span class="rep-stat-label">DI LUAR RADIUS (10M):</span>
+                <span class="rep-stat-val text-red" id="repStatOutsideGps">0</span>
+              </div>
+            </div>
+
+            <!-- Main Report Data Table -->
+            <div class="table-responsive">
+              <table class="table-honda table-laporan" id="reportTable">
+                <thead>
+                  <tr>
+                    <th style="width: 40px;">No</th>
+                    <th>Tanggal</th>
+                    <th>Cabang</th>
+                    <th>NIK</th>
+                    <th>Nama Karyawan</th>
+                    <th>Jabatan</th>
+                    <th>Jam Masuk</th>
+                    <th>Status Masuk</th>
+                    <th>Keterlambatan</th>
+                    <th>Radius GPS & Lokasi (10m)</th>
+                    <th>Jam Pulang</th>
+                    <th>Keterangan Pulang</th>
+                    <th>Total Jam</th>
+                  </tr>
+                </thead>
+                <tbody id="reportTableBody">
+                  <!-- Dynamically populated rows with highlighted RED rows for late records -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Report Signature Area (For PDF Print) -->
+          <div class="report-footer-signatures">
+            <div class="signature-box">
+              <p>Mengetahui,</p>
+              <p class="sig-title" id="reportSigTitleCabang">Kepala Bengkel Cabang</p>
+              <div class="sig-space"></div>
+              <p class="sig-name" id="reportSigNameCabang">( ............................................ )</p>
+              <p class="sig-nip" id="reportSigNipCabang">NIP/NIK: ..................................</p>
+            </div>
+            <div class="signature-box">
+              <p>Disetujui Oleh,</p>
+              <p class="sig-title" id="reportSigTitleGm">General Manager AHASS DJ Jaya Motor</p>
+              <div class="sig-space"></div>
+              <p class="sig-name" id="reportSigNameGm">SILA SETIAWAN MIHARJA.</p>
+              <p class="sig-nip" id="reportSigNipGm">Manager</p>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 4: KELOLA KARYAWAN (CRUD & RESIGN)     -->
+    <!-- ========================================== -->
+    <section class="tab-content" id="tab-karyawan">
+      <div class="karyawan-container">
+
+        <div class="section-top-bar">
+          <div class="section-title-wrap">
+            <h2>👥 Manajemen Data Karyawan & RFID</h2>
+            <p>Kelola data mekanik dan staf bengkel, daftarkan kartu RFID baru, atau tandai karyawan yang resign/keluar.
+            </p>
+          </div>
+          <div class="section-actions d-flex gap-2 flex-wrap">
+            <button class="btn btn-success" id="btnPullEmployeesGoogleSheets"
+              title="Ambil daftar karyawan dari sheet Master_Karyawan di Google Sheets">
+              <span>📥 Tarik Data dari Google Sheets</span>
+            </button>
+            <button class="btn btn-secondary" id="btnPushEmployeesGoogleSheets"
+              title="Kirim daftar karyawan lokal ke Google Sheets">
+              <span>☁️ Simpan ke Google Sheets</span>
+            </button>
+            <button class="btn btn-primary" id="btnModalTambahKaryawan">
+              <span>➕ Tambah Karyawan Baru</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter & Search Karyawan -->
+        <div class="filter-card">
+          <div class="filter-form-grid" style="grid-template-columns: 2fr 1fr 1fr 1fr;">
+            <div class="form-group">
+              <label for="searchKaryawanInput">Cari Berdasarkan Nama, NIK, atau UID RFID:</label>
+              <input type="text" id="searchKaryawanInput" class="form-control"
+                placeholder="Ketik kata kunci pencarian...">
+            </div>
+            <div class="form-group">
+              <label for="filterKaryawanCabang">Cabang:</label>
+              <select id="filterKaryawanCabang" class="form-control">
+                <option value="ALL">Semua Cabang</option>
+                <!-- Populated via JS -->
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="filterKaryawanShift">Shift Kerja:</label>
+              <select id="filterKaryawanShift" class="form-control">
+                <option value="ALL">Semua Shift (Pagi &amp; Siang)</option>
+                <option value="PAGI">☀️ Hanya Shift Pagi</option>
+                <option value="SIANG">🌙 Hanya Shift Siang</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="filterKaryawanStatus">Status Kerja:</label>
+              <select id="filterKaryawanStatus" class="form-control">
+                <option value="ALL">Semua (Aktif &amp; Resign)</option>
+                <option value="AKTIF" selected>Hanya Karyawan Aktif</option>
+                <option value="RESIGN">Hanya yang Resign</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Karyawan Data Table -->
+        <div class="kiosk-card">
+          <div class="table-responsive">
+            <table class="table-honda" id="karyawanTable">
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>Kartu RFID (UID)</th>
+                  <th>NIK</th>
+                  <th>Nama Lengkap</th>
+                  <th>Jabatan</th>
+                  <th>Cabang Penempatan</th>
+                  <th>No WhatsApp</th>
+                  <th>Shift Kerja</th>
+                  <th>Status Kerja</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="karyawanTableBody">
+                <!-- Dynamically loaded employees -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 5: 10 CABANG AHASS (ADMIN ONLY)        -->
+    <!-- ========================================== -->
+    <section class="tab-content" id="tab-cabang">
+      <div class="cabang-container">
+
+        <div class="section-top-bar">
+          <div class="section-title-wrap">
+            <h2>🏢 10 Jaringan Bengkel Resmi AHASS DJ JAYA MOTOR</h2>
+            <p>Daftar seluruh cabang resmi, alamat, kontak kepala cabang, serta pengaturan akun operator masing-masing
+              cabang.</p>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-success" id="btnPullBranchesCabang">📥 Tarik Data Cabang dari Google Sheets</button>
+            <button class="btn btn-primary" id="btnPushBranchesCabang">☁️ Simpan ke Google Sheets</button>
+          </div>
+        </div>
+
+        <div class="cabang-grid" id="cabangListGrid">
+          <!-- 10 branch detailed cards dynamically generated -->
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 6: NOTIFIKASI WHATSAPP TERLAMBAT       -->
+    <!-- ========================================== -->
+    <section class="tab-content" id="tab-whatsapp">
+      <div class="wa-container">
+
+        <div class="section-top-bar">
+          <div class="section-title-wrap">
+            <h2>📱 Notifikasi WhatsApp Otomatis ke Admin</h2>
+            <p>"Semua absen yang telat bisa notif ke WA Admin" — Sistem otomatis menyusun pesan dan mengirim notifikasi
+              saat mekanik/staf terlambat masuk.</p>
+          </div>
+          <div class="section-actions">
+            <button class="btn btn-whatsapp" id="btnTestWaNotification">
+              <span>📲 Tes Kirim Notifikasi WA</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- WA Configuration & Status Grid -->
+        <div class="wa-config-grid">
+
+          <div class="kiosk-card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="card-icon">⚙️</span>
+                <span>PENGATURAN WHATSAPP GATEWAY</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="form-group mb-3">
+                <label for="waAdminNumber">Nomor WhatsApp Admin Bengkel (Format: 628xxxx):</label>
+                <div class="input-with-icon">
+                  <span class="input-prefix">📞</span>
+                  <input type="text" id="waAdminNumber" class="form-control" value="6281234567890"
+                    placeholder="Contoh: 6281234567890">
+                </div>
+                <small class="form-hint">Nomor ini akan menerima pesan notifikasi setiap kali ada karyawan yang absen
+                  terlambat.</small>
+              </div>
+
+              <div class="form-group mb-3">
+                <label for="waModeSelect">Metode Pengiriman:</label>
+                <select id="waModeSelect" class="form-control">
+                  <option value="direct_link">WhatsApp Web / API Direct Link (Gratis & Langsung Buka Chat)</option>
+                  <option value="api_gateway">Custom WhatsApp Gateway API (Fonnte / Wablas / Ruanggwa / UltraMsg)
+                  </option>
+                  <option value="auto_log">Simpan ke Log Antrean Notifikasi Saja</option>
+                </select>
+              </div>
+
+              <div class="form-group mb-3 d-none" id="waApiEndpointGroup">
+                <label for="waApiEndpoint">URL Webhook / API Endpoint Gateway:</label>
+                <input type="text" id="waApiEndpoint" class="form-control" placeholder="https://api.fonnte.com/send">
+                <label for="waApiKey" class="mt-2">API Token / Secret Key:</label>
+                <input type="password" id="waApiKey" class="form-control" placeholder="Masukkan token API gateway Anda">
+              </div>
+
+              <div class="form-group mb-3">
+                <label>Format Template Pesan WhatsApp:</label>
+                <div class="template-preview-box" id="waTemplatePreview">
+                  ⚠️ *NOTIFIKASI KETERLAMBATAN KARYAWAN* ⚠️
+                  *AHASS DJ JAYA MOTOR*
+                  ----------------------------------------
+                  📍 *Cabang:* {cabang}
+                  👤 *Nama:* {nama}
+                  🆔 *NIK / UID:* {nik} / {uid}
+                  🛠️ *Jabatan:* {jabatan}
+                  ⏰ *Jam Masuk:* {jam_masuk}
+                  ⏱️ *Keterlambatan:* {keterlambatan}
+                  📅 *Tanggal:* {tanggal}
+                  ----------------------------------------
+                  _Pesan otomatis dari Sistem Absensi RFID AHASS DJ JAYA MOTOR_
+                </div>
+              </div>
+
+              <button class="btn btn-primary" id="btnSimpanWaSettings">💾 Simpan Pengaturan WhatsApp</button>
+            </div>
+          </div>
+
+          <!-- Live WhatsApp Outbox / History -->
+          <div class="kiosk-card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="card-icon">📨</span>
+                <span>LOG ANTRIAN & RIWAYAT NOTIFIKASI WA TERLAMBAT</span>
+              </div>
+              <button class="btn btn-sm btn-secondary" id="btnClearWaLogs">Bersihkan Log</button>
+            </div>
+            <div class="card-body">
+              <div class="wa-log-list" id="waLogList">
+                <!-- Dynamically populated WA dispatch records -->
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 7: PENGATURAN SISTEM & PASSWORD AKUN   -->
+    <!-- ========================================== -->
+    <section class="tab-content" id="tab-pengaturan">
+      <div class="pengaturan-container">
+
+        <div class="section-top-bar">
+          <div class="section-title-wrap">
+            <h2>⚙️ Pengaturan Sistem & Keamanan Akun</h2>
+            <p>Atur password Admin & Operator Cabang, toleransi jam masuk dan jam pulang bengkel, serta cadangan
+              database.</p>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+
+          <!-- Jam Kerja Bengkel Card -->
+          <div class="kiosk-card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="card-icon">⏰</span>
+                <span>JAM OPERASIONAL & SHIFT KERJA BENGKEL</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <!-- Section 1: Shift Pagi -->
+              <div class="shift-settings-section">
+                <div class="shift-settings-heading">
+                  <span class="badge badge-primary">SHIFT PAGI (NORMAL)</span>
+                </div>
+                <div class="form-group mb-3">
+                  <label for="setJamMasuk">Jam Masuk Standar Pagi (WIB):</label>
+                  <input type="time" id="setJamMasuk" class="form-control" value="08:00">
+                  <small class="form-hint">Karyawan yang tap RFID setelah jam ini langsung tercatat <strong>TERLAMBAT</strong>.</small>
+                </div>
+
+                <div class="form-group mb-3">
+                  <label for="setToleransiMenit">Toleransi Keterlambatan Pagi (Menit):</label>
+                  <input type="number" id="setToleransiMenit" class="form-control" value="0" min="0" max="60">
+                  <small class="form-hint">Isi 0 jika tanpa toleransi (tepat 08:01 langsung merah).</small>
+                </div>
+
+                <div class="form-group mb-3">
+                  <label for="setJamPulang">Jam Pulang Standar Pagi (WIB):</label>
+                  <input type="time" id="setJamPulang" class="form-control" value="16:00">
+                  <small class="form-hint">Tap sebelum jam ini akan diberi keterangan <strong>PULANG LEBIH AWAL / DULUAN</strong>.</small>
+                </div>
+              </div>
+
+              <!-- Section 2: Shift Siang -->
+              <div class="shift-settings-section mt-4 pt-3" style="border-top: 1px dashed rgba(255, 255, 255, 0.15);">
+                <div class="shift-settings-heading">
+                  <span class="badge badge-warning" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4);">SHIFT SIANG (SIANG - MALAM)</span>
+                </div>
+                <div class="form-group mb-3">
+                  <label for="setJamMasukSiang">Jam Masuk Shift Siang (WIB):</label>
+                  <input type="time" id="setJamMasukSiang" class="form-control" value="13:00">
+                  <small class="form-hint">Karyawan shift siang yang tap setelah jam ini langsung tercatat <strong>TERLAMBAT</strong>.</small>
+                </div>
+
+                <div class="form-group mb-3">
+                  <label for="setToleransiMenitSiang">Toleransi Keterlambatan Siang (Menit):</label>
+                  <input type="number" id="setToleransiMenitSiang" class="form-control" value="0" min="0" max="60">
+                  <small class="form-hint">Isi 0 jika tanpa toleransi.</small>
+                </div>
+
+                <div class="form-group mb-3">
+                  <label for="setJamPulangSiang">Jam Pulang Shift Siang (WIB):</label>
+                  <input type="time" id="setJamPulangSiang" class="form-control" value="21:00">
+                  <small class="form-hint">Karyawan shift siang baru dapat tap pulang normal pada jam ini (jendela dibuka mulai 20:00 WIB).</small>
+                </div>
+              </div>
+
+              <!-- Section 3: Aturan Sanksi Keterlambatan -->
+              <div class="shift-settings-section mt-4 pt-3" style="border-top: 1px dashed rgba(255, 255, 255, 0.15);">
+                <div class="shift-settings-heading">
+                  <span class="badge badge-danger">💸 SANKSI DENDA KETERLAMBATAN</span>
+                </div>
+                <div class="form-group mb-3">
+                  <label for="setNominalSanksi">Nominal Denda Keterlambatan (Rupiah):</label>
+                  <input type="number" id="setNominalSanksi" class="form-control" value="25000" min="0" step="5000">
+                  <small class="form-hint">Standar: <strong>Rp 25.000</strong>. Otomatis disuarakan oleh mesin kiosk saat scan dan dicantumkan pada notifikasi WhatsApp keterlambatan.</small>
+                </div>
+              </div>
+
+              <button class="btn btn-primary w-100 mt-2" id="btnSimpanJamKerja">💾 Simpan Jam Kerja & Sanksi</button>
+            </div>
+          </div>
+
+          <!-- GPS & Geofencing Radius Settings Card -->
+          <div class="kiosk-card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="card-icon">📍</span>
+                <span>LACAK LOKASI GPS & RADIUS BENGKEL</span>
+              </div>
+              <span class="badge badge-success" id="gpsSettingsBadge">GEOFENCING AKTIF (10m)</span>
+            </div>
+            <div class="card-body">
+              <div class="form-group mb-3">
+                <label for="setGpsRadiusMeters">Radius Maksimal Toleransi Absensi (Meter):</label>
+                <input type="number" id="setGpsRadiusMeters" class="form-control" value="10" min="1" max="100">
+                <small class="form-hint">Standar: <strong>10 meter</strong>. Memberikan toleransi akurasi GPS peramban/handphone di area bengkel. Jika karyawan tap RFID di luar radius 10 meter, sistem langsung memberikan peringatan <strong>LUAR RADIUS</strong> dan mencatat koordinat ke Google Maps.</small>
+              </div>
+
+              <div class="form-group mb-3">
+                <div class="d-flex align-items-center gap-2">
+                  <input type="checkbox" id="setGpsStrictTracking" style="width: 20px; height: 20px; accent-color: var(--honda-red);" checked>
+                  <label for="setGpsStrictTracking" style="margin: 0; cursor: pointer; color: #fff;">
+                    Wajibkan pelacakan titik lokasi GPS saat karyawan tap RFID
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group mb-3">
+                <label for="setBranchSelectGps">Pilih Cabang untuk Sesuaikan Titik Pusat GPS:</label>
+                <select id="setBranchSelectGps" class="form-control">
+                  <!-- Populated with 10 branches dynamically -->
+                </select>
+                <small class="form-hint" id="setBranchAddressHint" style="color: var(--text-secondary);"></small>
+              </div>
+
+              <div class="form-group mb-3">
+                <label>Titik Pusat Koordinat GPS Bengkel (Latitude & Longitude):</label>
+                <div class="d-flex gap-2">
+                  <div style="flex: 1;">
+                    <small style="color: var(--text-muted); font-size: 0.75rem;">Latitude (Garis Lintang):</small>
+                    <input type="text" id="setBranchLat" class="form-control" placeholder="-6.185562" style="font-family: var(--font-mono); font-size: 0.85rem;">
+                  </div>
+                  <div style="flex: 1;">
+                    <small style="color: var(--text-muted); font-size: 0.75rem;">Longitude (Garis Bujur):</small>
+                    <input type="text" id="setBranchLng" class="form-control" placeholder="106.871235" style="font-family: var(--font-mono); font-size: 0.85rem;">
+                  </div>
+                </div>
+                <small class="form-hint">Anda dapat mengubah koordinat secara manual atau klik tombol di bawah untuk mengunci otomatis dari GPS perangkat Anda.</small>
+              </div>
+
+              <div class="d-flex gap-2 flex-wrap">
+                <button class="btn btn-primary" id="btnSimpanGpsSettings">💾 Simpan Radius & Titik Koordinat Cabang</button>
+                <button class="btn btn-secondary" id="btnLockCurrentGpsCoord" title="Gunakan koordinat GPS perangkat ini sebagai titik acuan cabang yang dipilih">🎯 Kunci Koordinat Saya Saat Ini</button>
+                <a href="#" target="_blank" class="btn btn-secondary" id="btnPreviewBranchMaps" style="text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">🗺️ Buka di Google Maps</a>
+                <button class="btn btn-warning" id="btnResetDefaultGps">🔄 Reset ke Titik Alamat Standar</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Password Security Card -->
+          <div class="kiosk-card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="card-icon">🔐</span>
+                <span>GANTI PASSWORD ADMIN & OPERATOR</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="form-group mb-3">
+                <label for="setSelectTargetUser">Pilih Akun yang Ingin Diubah:</label>
+                <select id="setSelectTargetUser" class="form-control">
+                  <option value="admin">Super Admin (Pusat)</option>
+                  <!-- Diisi secara dinamis oleh JavaScript sesuai data cabang terbaru -->
+                </select>
+              </div>
+
+              <div class="form-group mb-3">
+                <label for="setNewPassword">Password Baru:</label>
+                <input type="password" id="setNewPassword" class="form-control" placeholder="Masukkan password baru">
+              </div>
+
+              <div class="form-group mb-3">
+                <label for="setConfirmPassword">Konfirmasi Password Baru:</label>
+                <input type="password" id="setConfirmPassword" class="form-control"
+                  placeholder="Ketik ulang password baru">
+              </div>
+
+              <button class="btn btn-danger" id="btnUpdatePassword">🔑 Perbarui Password Akun</button>
+            </div>
+          </div>
+
+          <!-- Suara & Text to Speech Setting -->
+          <div class="kiosk-card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="card-icon">🔊</span>
+                <span>PENGATURAN SUARA ABSENSI & NAMA</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="form-group mb-3">
+                <label for="voiceSelect">Pilihan Suara Voice (TTS):</label>
+                <select id="voiceSelect" class="form-control">
+                  <option value="default">Pilih Suara Bahasa Indonesia / Default</option>
+                </select>
+              </div>
+
+              <div class="form-group mb-3">
+                <label for="voicePitchRange">Kecepatan Bicara (Speed):</label>
+                <input type="range" id="voiceSpeedRange" min="0.7" max="1.3" step="0.1" value="1.0" class="w-100">
+              </div>
+
+              <button class="btn btn-secondary" id="btnTestVoice">📢 Uji Coba Suara Nama Karyawan</button>
+            </div>
+          </div>
+
+          <!-- Backup & Restore Database -->
+          <div class="kiosk-card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="card-icon">💾</span>
+                <span>BACKUP & RESET DATABASE</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <p class="text-muted">Kelola data di peramban ini. Anda dapat mengosongkan riwayat demo untuk mulai
+                absensi real, menarik data dari Google Sheets, atau memuat ulang data demonstrasi.</p>
+
+              <div class="backup-action-grid mt-3">
+                <button class="btn btn-secondary" id="btnExportDb">📥 Backup Data (JSON)</button>
+                <button class="btn btn-danger" id="btnClearAllAttendanceDb">🗑️ Kosongkan Semua Absensi (Mulai Dari
+                  Nol)</button>
+                <button class="btn btn-success" id="btnPullAllGasData">🔄 Tarik Karyawan & Absensi dari Sheets</button>
+                <button class="btn btn-warning" id="btnResetDemoData">🔄 Reset Data Contoh AHASS</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Integrasi Google Sheets & Google Apps Script (Code.gs) -->
+          <div class="kiosk-card" style="grid-column: 1 / -1;">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="card-icon">📊</span>
+                <span>INTEGRASI GOOGLE SHEETS & GOOGLE APPS SCRIPT (CODE.GS)</span>
+              </div>
+              <span class="badge badge-success">ONLINE CLOUD SYNC</span>
+            </div>
+            <div class="card-body">
+              <p class="text-secondary mb-3">
+                Hubungkan aplikasi ini dengan Google Spreadsheet melalui <strong>Google Apps Script (file
+                  <code>Code.gs</code>)</strong> agar seluruh absensi 10 cabang otomatis tersimpan secara online ke
+                Google Sheets dengan format merah menyala untuk karyawan terlambat.
+              </p>
+
+              <div class="form-row-2">
+                <div class="form-group mb-3">
+                  <label for="gasWebAppUrl">URL Web App Google Apps Script (Exec URL):</label>
+                  <input type="url" id="gasWebAppUrl" class="form-control"
+                    placeholder="https://script.google.com/macros/s/AKfycb.../exec">
+                  <small class="form-hint">Dapatkan URL ini dari menu <strong>Deploy &gt; New deployment &gt; Web
+                      app</strong> di editor Google Apps Script.</small>
+                </div>
+
+                <div class="form-group mb-3">
+                  <label for="gasAutoSyncToggle">Mode Sinkronisasi Cloud:</label>
+                  <div class="d-flex align-items-center gap-2 mt-2">
+                    <input type="checkbox" id="gasAutoSyncToggle"
+                      style="width: 20px; height: 20px; accent-color: var(--honda-red);">
+                    <label for="gasAutoSyncToggle" style="margin: 0; cursor: pointer; color: #fff;">
+                      Otomatis kirim ke Google Sheets setiap kali karyawan tap RFID
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="d-flex gap-2 flex-wrap mt-2">
+                <button class="btn btn-secondary" id="btnTestGasConnection">
+                  <span>⚡ Uji Koneksi Google Sheets</span>
+                </button>
+                <button class="btn btn-primary" id="btnRunGasSetup">
+                  <span>🛠️ Jalankan Setup Tabel Google Sheets</span>
+                </button>
+                <button class="btn btn-success" id="btnSyncToGoogleSheets">
+                  <span>☁️ Sinkronkan Data ke Google Sheets</span>
+                </button>
+                <button class="btn btn-primary" id="btnGenerateGasRecapSettings" style="background: linear-gradient(135deg, #1F3B73, #2c5282); border-color: #3b82f6;">
+                  <span>📊 Buat Tab Rekap Cabang di Sheets</span>
+                </button>
+                <button class="btn btn-success" id="btnPullBranchesGasSettings">
+                  <span>🏢 Tarik Cabang dari Google Sheets</span>
+                </button>
+                <button class="btn btn-success" id="btnPullEmployeesFromGasSettings">
+                  <span>👥 Tarik Karyawan dari Google Sheets</span>
+                </button>
+                <button class="btn btn-secondary" id="btnOpenCodeGsGuide">
+                  <span>📖 Lihat Panduan Pemasangan Code.gs</span>
+                </button>
+              </div>
+
+              <div id="gasSyncStatusAlert" class="d-none mt-3 p-3 rounded"
+                style="background: rgba(0, 208, 108, 0.15); border: 1px solid var(--color-green); color: #fff;"></div>
+            </div>
+          </div>
+
+          <!-- Tautan Kios 10 Cabang AHASS untuk Dibagikan -->
+          <div class="kiosk-card" style="grid-column: 1 / -1;">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+              <div class="card-title">
+                <span class="card-icon">🌐</span>
+                <span>TAUTAN KHUSUS TIAP CABANG UNTUK DIBAGIKAN (10 CABANG AHASS)</span>
+              </div>
+              <button class="btn btn-sm btn-primary" id="btnCopyAllBranchLinksWa">
+                <span>📋 Salin Semua 10 Tautan untuk WhatsApp</span>
+              </button>
+            </div>
+            <div class="card-body">
+              <p class="text-secondary mb-3">
+                Bagikan tautan khusus masing-masing cabang di bawah ini ke Kepala Bengkel atau Operator Cabang. 
+                Saat tautan dibuka di HP atau laptop cabang, aplikasi <strong>otomatis terkunci khusus ke cabang tersebut</strong> (contoh: Cabang 02 Sudirman) dengan hak akses operator dan lokasi yang sesuai.
+              </p>
+              
+              <div class="table-responsive">
+                <table class="data-table" id="tableBranchLinksSettings">
+                  <thead>
+                    <tr>
+                      <th style="width: 50px;">No</th>
+                      <th>Kode &amp; Nama Cabang AHASS</th>
+                      <th>Alamat Bengkel</th>
+                      <th>Akun Operator</th>
+                      <th style="min-width: 280px;">Tautan Kios Khusus Cabang</th>
+                      <th style="width: 140px; text-align: center;">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="branchLinksSettingsTbody">
+                    <!-- Diisi otomatis melalui renderBranchLinksSettingsTable() di app.js -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================== -->
+  <!-- MODAL: LOGIN / GANTI PENGGUNA               -->
+  <!-- ========================================== -->
+  <div class="modal-overlay d-none" id="loginModal">
+    <div class="modal-box modal-login">
+      <div class="modal-header-login">
+        <div class="honda-wing-badge" style="width: 76px; height: 76px; margin: 0 auto; padding: 4px;">
+          <img src="logo.jpg" alt="Logo AHASS DJ Jaya Motor" class="brand-logo-img logo-lg">
+        </div>
+        <h2>MASUK SISTEM ABSENSI</h2>
+        <p>AHASS DJ JAYA MOTOR (10 CABANG)</p>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group mb-3">
+          <label for="loginRole">Pilih Jenis Akses / Cabang:</label>
+          <select id="loginRole" class="form-control">
+            <option value="admin">Super Admin (Akses Penuh 10 Cabang)</option>
+            <!-- Diisi secara dinamis oleh JavaScript sesuai data cabang terbaru -->
+          </select>
+        </div>
+
+        <div class="form-group mb-3">
+          <label for="loginUsername">Nama Pengguna (Username):</label>
+          <input type="text" id="loginUsername" class="form-control" value="admin"
+            placeholder="admin atau operator1..10">
+        </div>
+
+        <div class="form-group mb-3">
+          <label for="loginPassword">Kata Sandi (Password):</label>
+          <input type="password" id="loginPassword" class="form-control" placeholder="Ketik kata sandi...">
+        </div>
+
+        <div class="login-hint-box" style="font-size: 0.78rem;">
+          <div class="hint-title" style="color: var(--text-muted); margin-bottom: 4px;">🔑 Informasi Akses:</div>
+          <div style="color: var(--text-secondary);">Gunakan akun operator cabang resmi yang telah didaftarkan oleh
+            Super Admin Pusat.</div>
+        </div>
+
+        <div id="loginErrorMsg" class="alert alert-danger d-none mt-2"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="btnCloseLoginModal">Batal</button>
+        <button class="btn btn-danger" id="btnPerformLogin">Masuk Sekarang</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: TAMBAH / EDIT KARYAWAN               -->
+  <!-- ========================================== -->
+  <div class="modal-overlay d-none" id="karyawanModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="karyawanModalTitle">Tambah Karyawan Baru</h3>
+        <button class="modal-close" id="btnCloseKaryawanModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="empEditId">
+
+        <div class="form-row-2">
+          <div class="form-group mb-3">
+            <label for="empNik">Nomor Induk Karyawan (NIK):</label>
+            <input type="text" id="empNik" class="form-control" placeholder="Contoh: AH-0109" required>
+          </div>
+          <div class="form-group mb-3">
+            <label for="empRfidUid">UID Kartu RFID:</label>
+            <div class="d-flex gap-1">
+              <input type="text" id="empRfidUid" class="form-control" placeholder="Contoh: 33228877008899 atau tap kartu" required>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnScanEmpRfid"
+                title="Ambil kartu scan terakhir atau aktifkan tap">📡 Ambil Scan</button>
+            </div>
+            <small class="text-muted" id="empRfidHelp" style="display:block; font-size:0.75rem; margin-top:3px;">
+              Mendukung nomor fisik (33228877008899) maupun 20 digit scanner USB.
+            </small>
+          </div>
+        </div>
+
+        <div class="form-group mb-3">
+          <label for="empNama">Nama Lengkap Karyawan:</label>
+          <input type="text" id="empNama" class="form-control" placeholder="Contoh: Rizky Kurniawan" required>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group mb-3">
+            <label for="empJabatan">Jabatan Bengkel:</label>
+            <select id="empJabatan" class="form-control">
+              <option value="Manager">Manager</option>
+              <option value="General Manager">General Manager</option>
+              <option value="Kepala Cabang">Kepala Cabang</option>
+              <option value="Kepala Bengkel">Kepala Bengkel</option>
+              <option value="Kepala Mekanik">Kepala Mekanik</option>
+              <option value="Mekanik Senior">Mekanik Senior</option>
+              <option value="Mekanik">Mekanik</option>
+              <option value="Service Advisor (SA)">Service Advisor (SA)</option>
+              <option value="Kasir Bengkel">Kasir Bengkel</option>
+              <option value="Kepala Gudang">Kepala Gudang</option>
+              <option value="Partman / Gudang">Partman / Gudang</option>
+              <option value="Front Desk">Front Desk</option>
+              <option value="Team Cuci">Team Cuci</option>
+              <option value="Office Boy / Cleaning">Office Boy / Cleaning</option>
+            </select>
+          </div>
+          <div class="form-group mb-3">
+            <label for="empCabang">Cabang Penempatan:</label>
+            <select id="empCabang" class="form-control">
+              <!-- Populated dynamically with 10 branches -->
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group mb-3">
+          <label>Shift Kerja Karyawan:</label>
+          <div class="d-flex gap-2" id="empShiftToggleGroup">
+            <button type="button" class="btn btn-primary flex-fill btn-shift-opt active" data-shift="PAGI" id="btnOptShiftPagi">
+              ☀️ Shift Pagi (08:00 - 16:00)
+            </button>
+            <button type="button" class="btn btn-outline-warning flex-fill btn-shift-opt" data-shift="SIANG" id="btnOptShiftSiang">
+              🌙 Shift Siang (13:00 - 21:00)
+            </button>
+          </div>
+          <input type="hidden" id="empShift" value="PAGI">
+          <small class="text-muted" style="display:block; font-size:0.75rem; margin-top:4px;">
+            Menentukan standar jam masuk, batas keterlambatan, dan jam pulang yang dievaluasi saat tap RFID.
+          </small>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group mb-3">
+            <label for="empPhone">Nomor WhatsApp Karyawan:</label>
+            <input type="text" id="empPhone" class="form-control" placeholder="08123456789">
+          </div>
+          <div class="form-group mb-3">
+            <label for="empStatus">Status Karyawan:</label>
+            <select id="empStatus" class="form-control">
+              <option value="AKTIF">Aktif Bekerja</option>
+              <option value="RESIGN">Resign / Sudah Keluar</option>
+              <option value="CUTI">Cuti / Non-Aktif Sementara</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="btnCancelKaryawan">Batal</button>
+        <button class="btn btn-primary" id="btnSaveKaryawan">Simpan Data Karyawan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: UBAH DATA CABANG & KEPALA BENGKEL    -->
+  <!-- ========================================== -->
+  <div class="modal-overlay d-none" id="cabangEditModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="cabangModalTitle">✏️ Ubah Data Cabang &amp; Kepala Bengkel</h3>
+        <button class="modal-close" id="btnCloseCabangModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editCabangId">
+        <div class="form-group mb-3">
+          <label>Kode Cabang:</label>
+          <input type="text" id="editCabangCode" class="form-control" readonly style="background: #0E1013;">
+        </div>
+        <div class="form-group mb-3">
+          <label for="editCabangName">Nama Cabang Bengkel:</label>
+          <input type="text" id="editCabangName" class="form-control" required placeholder="Contoh: AHASS DJ Jaya Motor - 07 Jimbaran">
+        </div>
+        <div class="form-group mb-3">
+          <label for="editCabangHeadName">👤 Nama Kepala Bengkel (Untuk Tanda Tangan Laporan):</label>
+          <input type="text" id="editCabangHeadName" class="form-control" required placeholder="Contoh: Fajar Nugraha">
+        </div>
+        <div class="form-group mb-3">
+          <label for="editCabangAddress">Alamat Lengkap Bengkel:</label>
+          <textarea id="editCabangAddress" class="form-control" rows="2" placeholder="Alamat lengkap bengkel"></textarea>
+        </div>
+        <div class="form-group mb-3">
+          <label for="editCabangPhone">Nomor Telepon Bengkel:</label>
+          <input type="text" id="editCabangPhone" class="form-control" placeholder="Contoh: 021-4201121">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="btnCancelEditCabang">Batal</button>
+        <button class="btn btn-primary" id="btnSaveEditCabang">💾 Simpan Perubahan Cabang</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: PREVIEW WA NOTIFICATION MESSAGE     -->
+  <!-- ========================================== -->
+  <div class="modal-overlay d-none" id="waPreviewModal">
+    <div class="modal-box modal-wa">
+      <div class="modal-header">
+        <h3>📱 Kirim Notifikasi Keterlambatan ke WhatsApp Admin</h3>
+        <button class="modal-close" id="btnCloseWaPreviewModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p>Nomor Tujuan Admin: <strong id="waPreviewTargetPhone">6281234567890</strong></p>
+        <div class="wa-chat-bubble">
+          <div class="wa-bubble-content" id="waPreviewBubbleContent">
+            <!-- WA formatted message -->
+          </div>
+          <div class="wa-bubble-time" id="waPreviewBubbleTime">17:15</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="btnDismissWa">Tutup</button>
+        <a href="#" target="_blank" class="btn btn-whatsapp" id="btnOpenWhatsAppDirect">
+          <span>📲 Buka di WhatsApp Web / App</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: KODE GS & PANDUAN GOOGLE APPS SCRIPT -->
+  <!-- ========================================== -->
+  <div class="modal-overlay d-none" id="codeGsModal">
+    <div class="modal-box" style="max-width: 720px;">
+      <div class="modal-header">
+        <h3>📊 Kode Google Apps Script (Code.gs) & Panduan Setup</h3>
+        <button class="modal-close" id="btnCloseCodeGsModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="text-secondary mb-3">
+          File <strong><code>Code.gs</code></strong> sudah tersedia di folder aplikasi Anda: <br>
+          <code style="color: var(--honda-red-light);">c:\Users\ASUS\.gemini\antigravity-ide\Projek Q\Code.gs</code>
+        </p>
+
+        <div
+          style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px; margin-bottom: 14px;">
+          <h4 style="color: #fff; margin-bottom: 8px;">🚀 5 Langkah Mudah Memasang di Google Sheets:</h4>
+          <ol style="padding-left: 20px; font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6;">
+            <li>Buka <strong>Google Sheets</strong> baru di peramban (<a href="https://sheets.google.com"
+                target="_blank" style="color: var(--color-blue);">sheets.google.com</a>).</li>
+            <li>Klik menu <strong>Ekstensi (Extensions) &gt; Apps Script</strong>.</li>
+            <li>Hapus semua teks yang ada, lalu tempelkan kode dari file <strong><code>Code.gs</code></strong>.</li>
+            <li>Pilih fungsi <strong><code>setupSpreadsheetAHASS</code></strong> lalu klik tombol <strong>Jalankan
+                (Run)</strong> untuk membuat tabel otomatis.</li>
+            <li>Klik tombol biru <strong>Deploy (Terapkan) &gt; New deployment (Deployment baru)</strong>, pilih jenis
+              <strong>Web App</strong>, atur akses <strong>Anyone</strong>, lalu salin URL Web App dan masukkan ke form
+              pengaturan aplikasi.</li>
+          </ol>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <label style="font-weight: 700;">Pratinjau Kode Code.gs:</label>
+          <button class="btn btn-sm btn-primary" id="btnCopyCodeGs">📋 Salin Seluruh Kode Code.gs</button>
+        </div>
+
+        <textarea id="codeGsPreviewText" class="form-control"
+          style="height: 240px; font-family: var(--font-mono); font-size: 0.78rem; background: #0E1013; color: #E9EDEF; white-space: pre;"
+          readonly>Memuat kode Code.gs...</textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="btnCloseCodeGsBottom">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER FOR FLOATING ALERTS -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Audio Context & App Scripts -->
+  <script src="app.js"></script>
+</body>
+
+</html>
