@@ -677,6 +677,32 @@ body {
   pointer-events: none;
 }
 
+.btn-shift-badge.shift-normal {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.18) 0%, rgba(16, 185, 129, 0.35) 45%, rgba(6, 52, 40, 0.95) 100%);
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.55);
+}
+
+.btn-shift-badge.shift-normal:hover {
+  transform: translateY(-2px) scale(1.06);
+  box-shadow: 0 0 14px rgba(52, 211, 153, 0.6), inset 0 1.5px 2px rgba(255, 255, 255, 0.5);
+}
+
+.btn-shift-badge.shift-normal:hover::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  right: -3px;
+  bottom: -3px;
+  border-radius: 9999px;
+  background: conic-gradient(from 0deg, transparent 0%, transparent 58%, rgba(16, 185, 129, 0.35) 72%, #34d399 88%, #ffffff 100%);
+  animation: rotateOrbitalBeam 2.2s linear infinite;
+  z-index: -1;
+  filter: drop-shadow(0 0 6px #34d399);
+  pointer-events: none;
+}
+
 .btn-shift-badge.shift-siang {
   background: linear-gradient(145deg, rgba(255, 255, 255, 0.18) 0%, rgba(245, 158, 11, 0.35) 45%, rgba(60, 35, 6, 0.95) 100%);
   color: #fbbf24;
