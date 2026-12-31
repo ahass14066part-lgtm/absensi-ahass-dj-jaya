@@ -2486,13 +2486,25 @@ body {
 }
 
 /* ============================================================
-   OFFICIAL PRINT / PDF STYLING (@media print)
+   OFFICIAL PRINT / PDF STYLING (@media print) - A4 LANDSCAPE FULL
    ============================================================ */
+@page {
+  size: A4 landscape;
+  margin: 4mm;
+}
+
 @media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
   body {
     background: #ffffff !important;
     color: #111111 !important;
-    font-size: 9pt;
+    font-size: 8pt;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
   .no-print,
@@ -2508,8 +2520,9 @@ body {
   }
 
   .app-main {
-    padding: 0;
-    max-width: 100%;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
   }
 
   .tab-content {
@@ -2518,6 +2531,8 @@ body {
 
   #tab-laporan {
     display: block !important;
+    opacity: 1 !important;
+    animation: none !important;
   }
 
   .printable-report {
@@ -2528,34 +2543,61 @@ body {
   }
 
   .report-header {
-    border-bottom: 2px solid #D6001C !important;
-    padding-bottom: 10px !important;
-    margin-bottom: 14px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    text-align: left !important;
+    border-bottom: 1.5px solid #D6001C !important;
+    padding-bottom: 4px !important;
+    margin-bottom: 6px !important;
+  }
+
+  .report-logo-honda {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    text-align: left !important;
+    gap: 8px !important;
+  }
+
+  .report-logo-honda .brand-logo-img {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  .report-date-block {
+    text-align: right !important;
+    font-size: 6.5pt !important;
+    line-height: 1.25 !important;
   }
 
   .print-bengkel-title {
     color: #000000 !important;
-    font-size: 14pt !important;
+    font-size: 10.5pt !important;
+    margin: 0 !important;
   }
 
   .print-sub-title {
     color: #D6001C !important;
-    font-size: 10pt !important;
+    font-size: 7.5pt !important;
   }
 
   .print-meta-line {
-    color: #444444 !important;
+    color: #333333 !important;
+    font-size: 7pt !important;
   }
 
   .report-summary-bar {
     background: #f4f4f4 !important;
     border: 1px solid #cccccc !important;
     color: #000000 !important;
-    padding: 6px 10px !important;
+    padding: 4px 8px !important;
+    margin-bottom: 8px !important;
   }
 
   .table-honda {
-    font-size: 8.5pt !important;
+    font-size: 7.5pt !important;
   }
 
   .table-honda thead {
@@ -2565,13 +2607,13 @@ body {
   .table-honda th {
     color: #000000 !important;
     border: 1px solid #cccccc !important;
-    padding: 6px !important;
+    padding: 4px !important;
   }
 
   .table-honda td {
     color: #111111 !important;
     border: 1px solid #dddddd !important;
-    padding: 5px 6px !important;
+    padding: 3px 4px !important;
   }
 
   /* MANDATORY REQUIREMENT: IN PRINT / PDF, LATE ROWS ARE BOLD & VIVID RED! */
@@ -2607,8 +2649,22 @@ body {
   }
 
   .report-footer-signatures {
-    margin-top: 30px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-around !important;
+    align-items: flex-start !important;
+    gap: 16px !important;
+    margin-top: 8px !important;
     page-break-inside: avoid !important;
+  }
+
+  .signature-box {
+    width: 220px !important;
+    font-size: 7.5pt !important;
+  }
+
+  .sig-space {
+    height: 22px !important;
   }
 }
 
@@ -3379,6 +3435,78 @@ body {
   font-size: 0.7rem;
 }
 
+.recap-matrix-table td.cell-libur-req {
+  background: #fef08a !important;
+  color: #854d0e !important;
+  font-weight: 700;
+  font-style: italic;
+  font-size: 0.72rem;
+}
+
+.recap-matrix-table td.cell-libur-unplanned {
+  background: #fed7aa !important;
+  color: #9a3412 !important;
+  font-weight: 700;
+  font-style: italic;
+  font-size: 0.72rem;
+}
+
+.recap-matrix-table td.cell-hadir-libur {
+  background: #bfdbfe !important;
+  color: #1e3a8a !important;
+  font-weight: 800;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+/* Keterangan Warna di Bawah Laporan */
+.recap-legend-box {
+  margin-top: 14px;
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.96);
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  page-break-inside: avoid;
+}
+
+.legend-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #1f3b73;
+  margin-bottom: 8px;
+  letter-spacing: 0.3px;
+}
+
+.legend-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  font-size: 0.76rem;
+  align-items: center;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid #94a3b8;
+  flex-shrink: 0;
+}
+
+.swatch-kuning { background: #fef08a; }
+.swatch-oranye { background: #fed7aa; }
+.swatch-biru   { background: #bfdbfe; }
+.swatch-merah  { background: #f8c8cc; }
+.swatch-putih  { background: #ffffff; }
+
 @media (max-width: 768px) {
   .recap-kpi-strip {
     grid-template-columns: repeat(2, 1fr);
@@ -3390,19 +3518,94 @@ body {
 
 @media print {
   .recap-sheet-card {
-    box-shadow: none;
-    border: 1px solid #94a3b8;
-    padding: 10px;
+    box-shadow: none !important;
+    border: 1px solid #94a3b8 !important;
+    padding: 5px 6px !important;
+    margin-bottom: 6px !important;
+    break-inside: avoid;
+    page-break-after: always;
+  }
+  .recap-sheet-card:last-child {
+    page-break-after: auto;
+  }
+  .recap-sheet-top {
+    margin-bottom: 4px !important;
+  }
+  .recap-sheet-title {
+    font-size: 9pt !important;
+  }
+  .recap-kpi-strip {
+    gap: 4px !important;
+    margin-bottom: 5px !important;
+    grid-template-columns: repeat(4, 130px) !important;
+  }
+  .recap-kpi-box {
+    padding: 2px 5px !important;
+  }
+  .recap-kpi-lbl {
+    font-size: 6pt !important;
+  }
+  .recap-kpi-val {
+    font-size: 10pt !important;
+  }
+  .recap-kpi-sub {
+    font-size: 5.8pt !important;
   }
   .recap-matrix-scroll {
-    overflow: visible;
+    overflow: visible !important;
+    border: 1px solid #94a3b8 !important;
   }
   .recap-matrix-table {
-    font-size: 6.5pt;
+    width: max-content !important;
+    min-width: 100% !important;
+    zoom: 0.36;
+    font-size: 8.5px !important;
+    table-layout: auto !important;
   }
   .recap-matrix-table th,
   .recap-matrix-table td {
-    padding: 2px 3px;
+    padding: 2px 2.5px !important;
+  }
+  .recap-matrix-table thead tr.hdr-top th {
+    padding: 3px 3px !important;
+    font-size: 8px !important;
+  }
+  .recap-matrix-table thead tr.hdr-sub th {
+    padding: 2px 2px !important;
+    font-size: 7.5px !important;
+  }
+  .recap-matrix-table .col-sticky-no,
+  .recap-matrix-table .col-sticky-name {
+    position: static !important;
+    box-shadow: none !important;
+    min-width: 0 !important;
+  }
+  .recap-matrix-table .col-sticky-no {
+    width: 24px !important;
+  }
+  .recap-matrix-table .col-sticky-name {
+    min-width: 115px !important;
+    max-width: 145px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  .recap-legend-box {
+    margin-top: 5px !important;
+    padding: 4px 8px !important;
+    border: 1px solid #94a3b8 !important;
+  }
+  .legend-title {
+    font-size: 7pt !important;
+    margin-bottom: 2px !important;
+  }
+  .legend-items {
+    font-size: 6.8pt !important;
+    gap: 3px 12px !important;
+  }
+  .legend-swatch {
+    width: 9px !important;
+    height: 9px !important;
   }
 }
 
