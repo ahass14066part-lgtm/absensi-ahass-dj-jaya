@@ -15,6 +15,7 @@
   const STORAGE_KEY_ATTENDANCE = 'ahass_dj_attendance_v1';
   const STORAGE_KEY_SETTINGS = 'ahass_dj_settings_v1';
   const STORAGE_KEY_WA_LOGS = 'ahass_dj_wa_logs_v1';
+  const STORAGE_KEY_LEAVES = 'ahass_dj_leave_requests_v1';
   const STORAGE_KEY_SESSION = 'ahass_dj_current_session_v1';
 
   // APP STATE
@@ -23,6 +24,7 @@
     users: {},
     employees: [],
     attendance: [],
+    leaveRequests: [],
     settings: {},
     waLogs: [],
     currentSession: null, // { role: 'admin' | 'operator', branchId: string | null, username: string }
@@ -105,51 +107,7 @@
     gpsStrictTracking: true
   };
 
-  const DEFAULT_EMPLOYEES = [
-    // Cabang 01 Pusat
-    { id: 'emp-01', nik: 'AH-0101', rfidUid: '98342718', name: 'Budi Santoso', role: 'Kepala Mekanik', branchId: 'cabang-01', phone: '08129876001', shift: 'PAGI', status: 'AKTIF' },
-    { id: 'emp-02', nik: 'AH-0102', rfidUid: '44521099', name: 'Ahmad Fauzi', role: 'Mekanik Senior', branchId: 'cabang-01', phone: '08129876002', shift: 'PAGI', status: 'AKTIF' },
-    { id: 'emp-03', nik: 'AH-0103', rfidUid: '10293847', name: 'Siti Rahma', role: 'Service Advisor (SA)', branchId: 'cabang-01', phone: '08129876003', shift: 'PAGI', status: 'AKTIF' },
-    { id: 'emp-04', nik: 'AH-0104', rfidUid: '55667788', name: 'Rizky Pratama', role: 'Kasir Bengkel', branchId: 'cabang-01', phone: '08129876004', shift: 'PAGI', status: 'AKTIF' },
-    { id: 'emp-05', nik: 'AH-0105', rfidUid: '99887766', name: 'Dimas Anggoro', role: 'Mekanik', branchId: 'cabang-01', phone: '08129876005', shift: 'SIANG', status: 'RESIGN' },
-    
-    // Cabang 02 Sudirman
-    { id: 'emp-06', nik: 'AH-0201', rfidUid: '22334455', name: 'Hendro Wijaya', role: 'Kepala Mekanik', branchId: 'cabang-02', phone: '08129876006', shift: 'PAGI', status: 'AKTIF' },
-    { id: 'emp-07', nik: 'AH-0202', rfidUid: '33445566', name: 'Wahyu Hidayat', role: 'Mekanik', branchId: 'cabang-02', phone: '08129876007', shift: 'SIANG', status: 'AKTIF' },
-    { id: 'emp-08', nik: 'AH-0203', rfidUid: '77889900', name: 'Dewi Lestari', role: 'Kasir Bengkel', branchId: 'cabang-02', phone: '08129876008', shift: 'PAGI', status: 'AKTIF' },
-
-    // Cabang 03 Gatot Subroto
-    { id: 'emp-09', nik: 'AH-0301', rfidUid: '11223344', name: 'Aris Munandar', role: 'Mekanik Senior', branchId: 'cabang-03', phone: '08129876009', status: 'AKTIF' },
-    { id: 'emp-10', nik: 'AH-0302', rfidUid: '66778899', name: 'Bagus Setiawan', role: 'Service Advisor (SA)', branchId: 'cabang-03', phone: '08129876010', status: 'AKTIF' },
-
-    // Cabang 04 Daan Mogot
-    { id: 'emp-11', nik: 'AH-0401', rfidUid: '12345678', name: 'Candra Wijaya', role: 'Kepala Mekanik', branchId: 'cabang-04', phone: '08129876011', status: 'AKTIF' },
-    { id: 'emp-12', nik: 'AH-0402', rfidUid: '87654321', name: 'Danang Tri', role: 'Mekanik', branchId: 'cabang-04', phone: '08129876012', status: 'AKTIF' },
-
-    // Cabang 05 Diponegoro
-    { id: 'emp-13', nik: 'AH-0501', rfidUid: '23456789', name: 'Erwin Saputra', role: 'Service Advisor (SA)', branchId: 'cabang-05', phone: '08129876013', status: 'AKTIF' },
-    { id: 'emp-14', nik: 'AH-0502', rfidUid: '98765432', name: 'Firman Utina', role: 'Mekanik Senior', branchId: 'cabang-05', phone: '08129876014', status: 'AKTIF' },
-
-    // Cabang 06 Fatmawati
-    { id: 'emp-15', nik: 'AH-0601', rfidUid: '34567890', name: 'Gilang Ramadhan', role: 'Mekanik', branchId: 'cabang-06', phone: '08129876015', status: 'AKTIF' },
-    { id: 'emp-16', nik: 'AH-0602', rfidUid: '09876543', name: 'Hani Anggraini', role: 'Kasir Bengkel', branchId: 'cabang-06', phone: '08129876016', status: 'AKTIF' },
-
-    // Cabang 07 Margonda
-    { id: 'emp-17', nik: 'AH-0701', rfidUid: '45678901', name: 'Indra Gunawan', role: 'Kepala Mekanik', branchId: 'cabang-07', phone: '08129876017', status: 'AKTIF' },
-    { id: 'emp-18', nik: 'AH-0702', rfidUid: '10987654', name: 'Junaedi M.', role: 'Partman / Gudang', branchId: 'cabang-07', phone: '08129876018', status: 'AKTIF' },
-
-    // Cabang 08 Harapan Indah
-    { id: 'emp-19', nik: 'AH-0801', rfidUid: '56789012', name: 'Kusuma Wardani', role: 'Service Advisor (SA)', branchId: 'cabang-08', phone: '08129876019', status: 'AKTIF' },
-    { id: 'emp-20', nik: 'AH-0802', rfidUid: '21098765', name: 'Lukman Hakim', role: 'Mekanik Senior', branchId: 'cabang-08', phone: '08129876020', status: 'AKTIF' },
-
-    // Cabang 09 Serpong
-    { id: 'emp-21', nik: 'AH-0901', rfidUid: '67890123', name: 'Muhammad Ridwan', role: 'Kepala Mekanik', branchId: 'cabang-09', phone: '08129876021', status: 'AKTIF' },
-    { id: 'emp-22', nik: 'AH-0902', rfidUid: '32109876', name: 'Nanda Pratama', role: 'Mekanik', branchId: 'cabang-09', phone: '08129876022', status: 'AKTIF' },
-
-    // Cabang 10 Cibubur
-    { id: 'emp-23', nik: 'AH-1001', rfidUid: '78901234', name: 'Oki Setiana', role: 'Service Advisor (SA)', branchId: 'cabang-10', phone: '08129876023', status: 'AKTIF' },
-    { id: 'emp-24', nik: 'AH-1002', rfidUid: '43210987', name: 'Panji Gumilang', role: 'Mekanik Senior', branchId: 'cabang-10', phone: '08129876024', status: 'AKTIF' }
-  ];
+  const DEFAULT_EMPLOYEES = [];
 
   // SAFE STORAGE WRAPPER (FALLBACK TO IN-MEMORY IF IFRAME / APPS SCRIPT ACCESS DENIED)
   const memoryStore = {};
@@ -213,9 +171,10 @@
       safeStorage.setItem(STORAGE_KEY_EMPLOYEES, JSON.stringify(DEFAULT_EMPLOYEES));
     }
     if (!safeStorage.getItem(STORAGE_KEY_ATTENDANCE)) {
-      // Seed realistic demo attendance records for current month so reports and red highlight display immediately!
-      const demoAttendance = generateDemoAttendance();
-      safeStorage.setItem(STORAGE_KEY_ATTENDANCE, JSON.stringify(demoAttendance));
+      safeStorage.setItem(STORAGE_KEY_ATTENDANCE, JSON.stringify([]));
+    }
+    if (!safeStorage.getItem(STORAGE_KEY_LEAVES)) {
+      safeStorage.setItem(STORAGE_KEY_LEAVES, JSON.stringify([]));
     }
     if (!safeStorage.getItem(STORAGE_KEY_WA_LOGS)) {
       safeStorage.setItem(STORAGE_KEY_WA_LOGS, JSON.stringify([]));
@@ -232,105 +191,57 @@
   }
 
   function generateDemoAttendance() {
-    const list = [];
-    const today = new Date();
-    const currentYear = today.getFullYear();
-    const currentMonth = today.getMonth(); // 0-based
+    return [];
+  }
 
-    // Create 15 sample records over past few days across branches with some LATE records (Red) and Early Departures
-    const sampleDates = [
-      new Date(currentYear, currentMonth, today.getDate() - 2),
-      new Date(currentYear, currentMonth, today.getDate() - 1),
-      today
-    ];
+  const LEGACY_DEMO_SIGNATURE_MAP = {
+    'AH-0101': 'BUDI SANTOSO',
+    'AH-0102': 'AHMAD FAUZI',
+    'AH-0103': 'SITI RAHMA',
+    'AH-0104': 'RIZKY PRATAMA',
+    'AH-0105': 'DIMAS ANGGORO',
+    'AH-0201': 'HENDRO WIJAYA',
+    'AH-0202': 'WAHYU HIDAYAT',
+    'AH-0203': 'DEWI LESTARI',
+    'AH-0301': 'ARIS MUNANDAR',
+    'AH-0302': 'BAGUS SETIAWAN',
+    'AH-0401': 'CANDRA WIJAYA',
+    'AH-0402': 'DANANG TRI',
+    'AH-0501': 'ERWIN SAPUTRA',
+    'AH-0502': 'FIRMAN UTINA',
+    'AH-0601': 'GILANG RAMADHAN',
+    'AH-0602': 'HANI ANGGRAINI',
+    'AH-0701': 'INDRA GUNAWAN',
+    'AH-0702': 'JUNAEDI M.',
+    'AH-0801': 'KUSUMA WARDANI',
+    'AH-0802': 'LUKMAN HAKIM',
+    'AH-0901': 'MUHAMMAD RIDWAN',
+    'AH-0902': 'NANDA PRATAMA',
+    'AH-1001': 'OKI SETIANA',
+    'AH-1002': 'PANJI GUMILANG'
+  };
 
-    let idCounter = 1;
-    sampleDates.forEach((d, dayIndex) => {
-      const dateStr = formatDateIso(d);
+  function isLegacyDemoPerson(nik, name) {
+    const kNik = String(nik || '').trim().toUpperCase();
+    const kName = String(name || '').trim().toUpperCase();
+    return Boolean(kNik && LEGACY_DEMO_SIGNATURE_MAP[kNik] && LEGACY_DEMO_SIGNATURE_MAP[kNik] === kName);
+  }
 
-      DEFAULT_EMPLOYEES.filter(e => e.status === 'AKTIF').slice(0, 10).forEach((emp, empIdx) => {
-        // Vary times to show on-time vs late
-        let jamMasuk, statusMasuk, menitTerlambat, jamPulang, statusPulang, menitPulangAwal, totalJam;
-
-        if (empIdx % 3 === 1) {
-          // LATE EMPLOYEE!
-          const lateMinutes = 15 + (empIdx * 7);
-          const hh = 8 + Math.floor(lateMinutes / 60);
-          const mm = lateMinutes % 60;
-          jamMasuk = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + ':15';
-          statusMasuk = 'TERLAMBAT';
-          menitTerlambat = lateMinutes;
-        } else {
-          // ON-TIME
-          const earlyMinutes = 5 + empIdx;
-          jamMasuk = '07:' + String(59 - earlyMinutes).padStart(2, '0') + ':40';
-          statusMasuk = 'TEPAT_WAKTU';
-          menitTerlambat = 0;
-        }
-
-        if (dayIndex < 2) {
-          // Completed past days
-          if (empIdx % 4 === 2) {
-            // Early leave
-            jamPulang = '16:15:20';
-            statusPulang = 'PULANG_AWAL';
-            menitPulangAwal = 45;
-            totalJam = '8 Jam 15 Menit';
-          } else {
-            jamPulang = '17:05:10';
-            statusPulang = 'NORMAL';
-            menitPulangAwal = 0;
-            totalJam = '9 Jam 10 Menit';
-          }
-        } else {
-          // Today
-          if (empIdx === 0) {
-            jamPulang = null;
-            statusPulang = 'NORMAL';
-            menitPulangAwal = 0;
-            totalJam = 'Sedang Bekerja';
-          } else {
-            jamPulang = null;
-            statusPulang = 'NORMAL';
-            menitPulangAwal = 0;
-            totalJam = 'Sedang Bekerja';
-          }
-        }
-
-        const branchObj = DEFAULT_BRANCHES.find(b => b.id === emp.branchId) || DEFAULT_BRANCHES[0];
-        const isOutRadius = (empIdx === 1);
-        const demoDist = isOutRadius ? 38 : (empIdx % 2 === 0 ? 2 : 4);
-        const demoGpsLat = (branchObj.lat || -6.1855) + (isOutRadius ? 0.00035 : 0.00002);
-        const demoGpsLng = (branchObj.lng || 106.8712) + (isOutRadius ? 0.00035 : 0.00002);
-
-        list.push({
-          id: 'att-' + (idCounter++),
-          employeeId: emp.id,
-          employeeNik: emp.nik,
-          employeeName: emp.name,
-          employeeRole: emp.role,
-          branchId: emp.branchId,
-          rfidUid: emp.rfidUid,
-          date: dateStr,
-          jamMasuk: jamMasuk,
-          statusMasuk: statusMasuk,
-          menitTerlambat: menitTerlambat,
-          jamPulang: jamPulang,
-          statusPulang: statusPulang,
-          menitPulangAwal: menitPulangAwal,
-          totalJamKerja: totalJam,
-          distanceMeters: demoDist,
-          lokasiStatus: isOutRadius ? 'LUAR_RADIUS' : 'DALAM_RADIUS',
-          gpsLatitude: demoGpsLat,
-          gpsLongitude: demoGpsLng,
-          mapsUrl: isOutRadius ? ('https://www.google.com/maps?q=' + demoGpsLat + ',' + demoGpsLng) : '',
-          waNotificationSent: statusMasuk === 'TERLAMBAT',
-          timestamp: new Date(dateStr + 'T' + jamMasuk).getTime()
-        });
-      });
-    });
-
-    return list;
+  function purgeLegacyDemoData() {
+    if (Array.isArray(state.employees) && state.employees.length > 0) {
+      const cleanedEmps = state.employees.filter(e => !isLegacyDemoPerson(e.nik, e.name));
+      if (cleanedEmps.length !== state.employees.length) {
+        state.employees = cleanedEmps;
+        saveState('employees');
+      }
+    }
+    if (Array.isArray(state.attendance) && state.attendance.length > 0) {
+      const cleanedAtt = state.attendance.filter(a => !isLegacyDemoPerson(a.employeeNik, a.employeeName));
+      if (cleanedAtt.length !== state.attendance.length) {
+        state.attendance = cleanedAtt;
+        saveState('attendance');
+      }
+    }
   }
 
   function syncBranchUsers() {
@@ -366,9 +277,11 @@
     state.users = JSON.parse(safeStorage.getItem(STORAGE_KEY_USERS) || '{}');
     state.employees = JSON.parse(safeStorage.getItem(STORAGE_KEY_EMPLOYEES) || '[]');
     state.attendance = JSON.parse(safeStorage.getItem(STORAGE_KEY_ATTENDANCE) || '[]');
+    state.leaveRequests = JSON.parse(safeStorage.getItem(STORAGE_KEY_LEAVES) || '[]');
     state.settings = JSON.parse(safeStorage.getItem(STORAGE_KEY_SETTINGS) || '{}');
     state.waLogs = JSON.parse(safeStorage.getItem(STORAGE_KEY_WA_LOGS) || '[]');
     state.currentSession = JSON.parse(safeStorage.getItem(STORAGE_KEY_SESSION) || '{}');
+    purgeLegacyDemoData();
 
     // Pastikan batas radius GPS default adalah 10 meter untuk akurasi toleransi peramban
     if (!state.settings.gpsRadiusMeters || state.settings.gpsRadiusMeters === 5) {
@@ -575,6 +488,8 @@
       safeStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(state.users));
     } else if (key === 'waLogs') {
       safeStorage.setItem(STORAGE_KEY_WA_LOGS, JSON.stringify(state.waLogs));
+    } else if (key === 'leaveRequests') {
+      safeStorage.setItem(STORAGE_KEY_LEAVES, JSON.stringify(state.leaveRequests));
     } else if (key === 'session') {
       safeStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(state.currentSession));
     }
@@ -1259,6 +1174,7 @@
       }
 
       const nominalSanksi = (statusMasuk === 'TERLAMBAT') ? shiftRule.sanksi : 0;
+      const isReqLiburToday = hasLeaveRequestOnDate(employee, branchToRecord, todayStr);
 
       todayRecord = {
         id: ("att-" + (Date.now()) + "-" + (Math.floor(Math.random() * 1000))),
@@ -1284,6 +1200,7 @@
         gpsLongitude: empLng,
         mapsUrl: mapsUrl,
         waNotificationSent: false,
+        hadirSaatLibur: isReqLiburToday,
         timestamp: now.getTime()
       };
 
@@ -1302,6 +1219,10 @@
         playChime('success');
         const sapaan = (now.getHours() >= 12 && now.getHours() < 18) ? 'Selamat siang' : ((now.getHours() >= 18) ? 'Selamat malam' : 'Selamat pagi');
         announcementText = (sapaan + " " + (employee.name) + ". Absensi masuk " + (shiftName) + " tepat waktu berhasil. Selamat bekerja di AHASS DJ Jaya Motor.");
+      }
+
+      if (isReqLiburToday) {
+        showToast(("🔵 INFO JADWAL LIBUR: " + (employee.name) + " tercatat Request Libur hari ini, namun tetap berhasil absen masuk (ditandai Biru di Laporan)."), 'toast-info');
       }
 
       if (isOutsideRadius) {
@@ -2383,10 +2304,219 @@
     return state.branches;
   }
 
+  // ============================================================
+  // JADWAL REQUEST LIBUR KARYAWAN HELPERS
+  // ============================================================
+  function buildBranchLeaveLookup(branch, bulan, tahun) {
+    const byKeyDay = {};
+    if (!Array.isArray(state.leaveRequests)) return byKeyDay;
+    state.leaveRequests.forEach(lv => {
+      const ymd = parseYmdClient(lv.date);
+      if (!ymd || ymd.y !== tahun || ymd.m !== bulan) return;
+      if (branch && lv.branchId) {
+        const lvBr = String(lv.branchId).trim();
+        if (lvBr !== branch.id && lvBr !== branch.code && lvBr !== branch.name) return;
+      }
+      const kNik = String(lv.employeeNik || '').trim().toUpperCase();
+      const kName = String(lv.employeeName || '').trim().toUpperCase();
+      if (kNik) {
+        if (!byKeyDay[kNik]) byKeyDay[kNik] = {};
+        byKeyDay[kNik][ymd.d] = lv;
+      }
+      if (kName) {
+        if (!byKeyDay[kName]) byKeyDay[kName] = {};
+        byKeyDay[kName][ymd.d] = lv;
+      }
+    });
+    return byKeyDay;
+  }
+
+  function hasLeaveRequestOnDate(emp, branchId, dateIso) {
+    if (!Array.isArray(state.leaveRequests) || state.leaveRequests.length === 0) return false;
+    const targetDate = String(dateIso || '').trim();
+    const kNik = String((emp && emp.nik) || '').trim().toUpperCase();
+    const kName = String((emp && emp.name) || '').trim().toUpperCase();
+    return state.leaveRequests.some(lv => {
+      if (String(lv.date || '').trim() !== targetDate) return false;
+      if (branchId && lv.branchId && lv.branchId !== branchId) return false;
+      const lvNik = String(lv.employeeNik || '').trim().toUpperCase();
+      const lvName = String(lv.employeeName || '').trim().toUpperCase();
+      return (kNik && lvNik === kNik) || (kName && lvName === kName);
+    });
+  }
+
+  function populateLeaveRequestForm() {
+    const selBranch = document.getElementById('reqLiburCabang');
+    const filterMonth = document.getElementById('reqLiburFilterMonth');
+    if (filterMonth && !filterMonth.value) {
+      const now = new Date();
+      filterMonth.value = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    }
+    if (!selBranch) return;
+    const prev = selBranch.value;
+    const isAdmin = isCurrentUserAdmin();
+    const sessionBr = (state.currentSession && state.currentSession.branchId) ? state.currentSession.branchId : '';
+    const branches = isAdmin ? state.branches : state.branches.filter(b => b.id === sessionBr);
+    selBranch.innerHTML = branches.map(b => '<option value="' + escapeHtml(b.id) + '">' + escapeHtml(b.code + ' - ' + b.name) + '</option>').join('');
+    if (prev && branches.some(b => b.id === prev)) {
+      selBranch.value = prev;
+    }
+    populateLeaveEmployeeSelect();
+  }
+
+  function populateLeaveEmployeeSelect() {
+    const selBranch = document.getElementById('reqLiburCabang');
+    const selEmp = document.getElementById('reqLiburEmployee');
+    if (!selEmp) return;
+    const branchId = selBranch ? selBranch.value : '';
+    const emps = state.employees.filter(e => (!branchId || e.branchId === branchId) && e.status === 'AKTIF');
+    if (emps.length === 0) {
+      selEmp.innerHTML = '<option value="">-- Belum ada karyawan aktif --</option>';
+      return;
+    }
+    selEmp.innerHTML = emps.map(e => '<option value="' + escapeHtml(e.nik || e.name) + '">' + escapeHtml(e.name + (e.nik ? (' (' + e.nik + ')') : '')) + '</option>').join('');
+  }
+
+  function renderLeaveRequestsTable() {
+    const tbody = document.getElementById('leaveRequestsTableBody');
+    if (!tbody) return;
+    const filterMonth = document.getElementById('reqLiburFilterMonth');
+    const ymFilter = filterMonth ? filterMonth.value : '';
+    const isAdmin = isCurrentUserAdmin();
+    const sessionBr = (state.currentSession && state.currentSession.branchId) ? state.currentSession.branchId : '';
+
+    const list = (state.leaveRequests || []).filter(lv => {
+      if (!isAdmin && sessionBr && lv.branchId && lv.branchId !== sessionBr) return false;
+      if (ymFilter && String(lv.date || '').indexOf(ymFilter) !== 0) return false;
+      return true;
+    }).slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+
+    if (list.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted" style="padding: 16px;">Belum ada jadwal request libur untuk periode ini.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = list.map((lv, idx) => {
+      const br = state.branches.find(b => b.id === lv.branchId || b.code === lv.branchId);
+      const brLabel = br ? (br.code + ' - ' + br.name) : (lv.branchId || '-');
+      return '<tr>' +
+        '<td style="text-align: center;">' + (idx + 1) + '</td>' +
+        '<td style="font-family: var(--font-mono);">' + escapeHtml(lv.date) + '</td>' +
+        '<td>' + escapeHtml(brLabel) + '</td>' +
+        '<td><strong>' + escapeHtml(lv.employeeName) + '</strong> <small class="text-muted">(' + escapeHtml(lv.employeeNik || '-') + ')</small></td>' +
+        '<td>' + escapeHtml(lv.note || 'Request Libur') + '</td>' +
+        '<td style="text-align: center;"><button type="button" class="btn btn-sm btn-outline-danger btn-del-leave" data-leave-id="' + escapeHtml(lv.id) + '" style="padding: 2px 8px; font-size: 0.75rem;">🗑️ Hapus</button></td>' +
+        '</tr>';
+    }).join('');
+
+    tbody.querySelectorAll('.btn-del-leave').forEach(btn => {
+      btn.addEventListener('click', () => {
+        deleteLeaveRequest(btn.getAttribute('data-leave-id'));
+      });
+    });
+  }
+
+  function dispatchLeaveRequestsToGas(showAlert) {
+    const url = getEffectiveGasUrl();
+    const list = Array.isArray(state.leaveRequests) ? state.leaveRequests : [];
+    if (typeof google !== 'undefined' && google.script && google.script.run && typeof google.script.run.apiSaveLeaveRequests === 'function') {
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (showAlert) showToast((res && res.message) || 'Jadwal Request Libur tersimpan ke Google Sheets!', 'toast-success');
+        })
+        .withFailureHandler(function (err) {
+          if (showAlert) showToast('❌ Gagal simpan Jadwal Request Libur: ' + (err && err.message ? err.message : err), 'toast-danger');
+        })
+        .apiSaveLeaveRequests(list);
+      return;
+    }
+    if (!url) return;
+    fetch(url, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'saveLeaveRequests', requests: list })
+    }).then(() => {
+      if (showAlert) showToast('✅ Jadwal Request Libur dikirim ke Google Sheets!', 'toast-success');
+    }).catch(err => {
+      console.warn('Save leaveRequests HTTP error:', err);
+      if (showAlert) showToast('❌ Gagal mengirim Jadwal Request Libur ke Google Sheets.', 'toast-danger');
+    });
+  }
+
+  function addLeaveRequest() {
+    const selBranch = document.getElementById('reqLiburCabang');
+    const selEmp = document.getElementById('reqLiburEmployee');
+    const inpDate = document.getElementById('reqLiburDate');
+    const inpNote = document.getElementById('reqLiburNote');
+
+    const branchId = selBranch ? selBranch.value : '';
+    const empKey = selEmp ? selEmp.value : '';
+    const dateVal = inpDate ? inpDate.value.trim() : '';
+    const noteVal = (inpNote ? inpNote.value.trim() : '') || 'Request Libur';
+
+    if (!empKey) {
+      showToast('Pilih karyawan terlebih dahulu!', 'toast-warning');
+      return;
+    }
+    if (!dateVal) {
+      showToast('Pilih tanggal request libur terlebih dahulu!', 'toast-warning');
+      return;
+    }
+
+    const emp = state.employees.find(e => (e.nik === empKey || e.name === empKey) && (!branchId || e.branchId === branchId)) ||
+                state.employees.find(e => e.nik === empKey || e.name === empKey);
+    if (!emp) {
+      showToast('Data karyawan tidak ditemukan.', 'toast-danger');
+      return;
+    }
+
+    const dup = state.leaveRequests.find(lv =>
+      String(lv.date || '').trim() === dateVal &&
+      (String(lv.employeeNik || '').toUpperCase() === String(emp.nik || '').toUpperCase() ||
+       String(lv.employeeName || '').toUpperCase() === String(emp.name || '').toUpperCase())
+    );
+    if (dup) {
+      showToast('Karyawan ' + emp.name + ' sudah memiliki request libur pada tanggal ' + dateVal + '.', 'toast-warning');
+      return;
+    }
+
+    state.leaveRequests.push({
+      id: 'lv-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+      date: dateVal,
+      branchId: emp.branchId || branchId,
+      employeeNik: emp.nik || '',
+      employeeName: emp.name || '',
+      note: noteVal,
+      createdAt: formatDateIso(new Date()) + ' ' + formatTimeHHMMSS(new Date())
+    });
+    saveState('leaveRequests');
+    dispatchLeaveRequestsToGas(false);
+    if (inpNote) inpNote.value = '';
+    const filterMonth = document.getElementById('reqLiburFilterMonth');
+    if (filterMonth && dateVal.length >= 7) {
+      filterMonth.value = dateVal.substring(0, 7);
+    }
+    renderLeaveRequestsTable();
+    renderReportTable();
+    showToast('✅ Jadwal Request Libur ' + emp.name + ' (' + dateVal + ') berhasil ditambahkan!', 'toast-success');
+  }
+
+  function deleteLeaveRequest(leaveId) {
+    if (!leaveId) return;
+    state.leaveRequests = (state.leaveRequests || []).filter(lv => lv.id !== leaveId);
+    saveState('leaveRequests');
+    dispatchLeaveRequestsToGas(false);
+    renderLeaveRequestsTable();
+    renderReportTable();
+    showToast('Jadwal Request Libur dihapus.', 'toast-success');
+  }
+
   function buildBranchMatrixRecapData(branch, bulan, tahun, statusFilter, query) {
     const daysInMonth = new Date(tahun, bulan, 0).getDate();
     const bCfg = getBranchShiftConfig(branch ? branch.id : null);
     const batasMasuk = normalizeTimeHHmm(bCfg.jamMasuk, '08:00');
+    const leaveByKeyDay = buildBranchLeaveLookup(branch, bulan, tahun);
 
     // Filter attendance for this branch and period
     const attByEmp = {};
@@ -2441,6 +2571,7 @@
       const kNik = String(emp.nik || emp.name || '').trim().toUpperCase();
       const kName = String(emp.name || '').trim().toUpperCase();
       const empDays = attByEmp[kNik] || attByEmp[kName] || {};
+      const empLeaves = Object.assign({}, leaveByKeyDay[kName] || {}, leaveByKeyDay[kNik] || {});
 
       let hadir = 0;
       let telat = 0;
@@ -2449,6 +2580,7 @@
 
       for (let d = 1; d <= daysInMonth; d++) {
         const rec = empDays[d];
+        const hasReqLeave = Boolean(empLeaves[d]);
         if (rec && (rec.jamMasuk || rec.jamPulang)) {
           hadir++;
           const isLate = rec.statusMasuk === 'TERLAMBAT';
@@ -2458,7 +2590,9 @@
             masuk: formatHmClient(rec.jamMasuk) || '-',
             pulang: formatHmClient(rec.jamPulang) || '-',
             isLate: isLate,
-            isLibur: false
+            isLibur: false,
+            isReqLibur: false,
+            isHadirLibur: hasReqLeave
           });
         } else {
           libur++;
@@ -2467,7 +2601,9 @@
             masuk: 'LIBUR',
             pulang: 'LIBUR',
             isLate: false,
-            isLibur: true
+            isLibur: true,
+            isReqLibur: hasReqLeave,
+            isHadirLibur: false
           });
         }
       }
@@ -2541,10 +2677,13 @@
         bodyHtml = mData.rows.map(r => {
           const dayCells = r.days.map(dc => {
             if (dc.isLibur) {
-              return '<td class="cell-libur">LIBUR</td><td class="cell-libur">LIBUR</td>';
+              const liburCls = dc.isReqLibur ? 'cell-libur-req' : 'cell-libur-unplanned';
+              return '<td colspan="2" class="' + liburCls + '">LIBUR</td>';
             }
-            return '<td class="' + (dc.isLate ? 'cell-late' : 'cell-time') + '">' + escapeHtml(dc.masuk) + '</td>' +
-              '<td class="cell-time">' + escapeHtml(dc.pulang) + '</td>';
+            const inCls = dc.isHadirLibur ? 'cell-hadir-libur' : (dc.isLate ? 'cell-late' : 'cell-time');
+            const outCls = dc.isHadirLibur ? 'cell-hadir-libur' : 'cell-time';
+            return '<td class="' + inCls + '">' + escapeHtml(dc.masuk) + '</td>' +
+              '<td class="' + outCls + '">' + escapeHtml(dc.pulang) + '</td>';
           }).join('');
 
           return '<tr>' +
@@ -2803,6 +2942,11 @@
       ' <Style ss:ID="sTime"><Font ss:Size="10" ss:Color="#1E293B"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders></Style>\n' +
       ' <Style ss:ID="sLateCell"><Interior ss:Color="#F8C8CC" ss:Pattern="Solid"/><Font ss:Bold="1" ss:Size="10" ss:Color="#9C0006"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders></Style>\n' +
       ' <Style ss:ID="sLiburCell"><Interior ss:Color="#EFEFEF" ss:Pattern="Solid"/><Font ss:Italic="1" ss:Size="9" ss:Color="#888888"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders></Style>\n' +
+      ' <Style ss:ID="sLiburReqCell"><Interior ss:Color="#FEF08A" ss:Pattern="Solid"/><Font ss:Bold="1" ss:Size="9" ss:Color="#854D0E"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders></Style>\n' +
+      ' <Style ss:ID="sLiburUnplannedCell"><Interior ss:Color="#FED7AA" ss:Pattern="Solid"/><Font ss:Bold="1" ss:Size="9" ss:Color="#9A3412"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders></Style>\n' +
+      ' <Style ss:ID="sHadirLiburCell"><Interior ss:Color="#BFDBFE" ss:Pattern="Solid"/><Font ss:Bold="1" ss:Size="10" ss:Color="#1E3A8A"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders></Style>\n' +
+      ' <Style ss:ID="sLegendHdr"><Font ss:Bold="1" ss:Size="10" ss:Color="#1F3B73"/><Alignment ss:Horizontal="Left" ss:Vertical="Center"/></Style>\n' +
+      ' <Style ss:ID="sLegendText"><Font ss:Size="9" ss:Color="#334155"/><Alignment ss:Horizontal="Left" ss:Vertical="Center"/></Style>\n' +
       '</Styles>\n';
 
     targetBranches.forEach((branch, idx) => {
@@ -2856,14 +3000,25 @@
           '<Cell ss:StyleID="sNo"><Data ss:Type="Number">' + r.libur + '</Data></Cell>';
         r.days.forEach(dc => {
           if (dc.isLibur) {
-            xml += '<Cell ss:StyleID="sLiburCell"><Data ss:Type="String">LIBUR</Data></Cell><Cell ss:StyleID="sLiburCell"><Data ss:Type="String">LIBUR</Data></Cell>';
+            const liburStyle = dc.isReqLibur ? 'sLiburReqCell' : 'sLiburUnplannedCell';
+            xml += '<Cell ss:MergeAcross="1" ss:StyleID="' + liburStyle + '"><Data ss:Type="String">LIBUR</Data></Cell>';
           } else {
-            xml += '<Cell ss:StyleID="' + (dc.isLate ? 'sLateCell' : 'sTime') + '"><Data ss:Type="String">' + escapeXml(dc.masuk) + '</Data></Cell>' +
-              '<Cell ss:StyleID="sTime"><Data ss:Type="String">' + escapeXml(dc.pulang) + '</Data></Cell>';
+            const inStyle = dc.isHadirLibur ? 'sHadirLiburCell' : (dc.isLate ? 'sLateCell' : 'sTime');
+            const outStyle = dc.isHadirLibur ? 'sHadirLiburCell' : 'sTime';
+            xml += '<Cell ss:StyleID="' + inStyle + '"><Data ss:Type="String">' + escapeXml(dc.masuk) + '</Data></Cell>' +
+              '<Cell ss:StyleID="' + outStyle + '"><Data ss:Type="String">' + escapeXml(dc.pulang) + '</Data></Cell>';
           }
         });
         xml += '</Row>\n';
       });
+
+      xml += '<Row ss:Height="10"></Row>\n';
+      xml += '<Row ss:Height="18"><Cell ss:Index="2" ss:MergeAcross="5" ss:StyleID="sLegendHdr"><Data ss:Type="String">KETERANGAN WARNA LAPORAN ABSENSI:</Data></Cell></Row>\n';
+      xml += '<Row ss:Height="18"><Cell ss:Index="2" ss:StyleID="sLiburReqCell"><Data ss:Type="String">KUNING</Data></Cell><Cell ss:MergeAcross="5" ss:StyleID="sLegendText"><Data ss:Type="String">Libur Sesuai Jadwal Request Libur</Data></Cell></Row>\n';
+      xml += '<Row ss:Height="18"><Cell ss:Index="2" ss:StyleID="sLiburUnplannedCell"><Data ss:Type="String">ORANYE</Data></Cell><Cell ss:MergeAcross="5" ss:StyleID="sLegendText"><Data ss:Type="String">Libur Tidak Sesuai / Tanpa Request Libur</Data></Cell></Row>\n';
+      xml += '<Row ss:Height="18"><Cell ss:Index="2" ss:StyleID="sHadirLiburCell"><Data ss:Type="String">BIRU</Data></Cell><Cell ss:MergeAcross="5" ss:StyleID="sLegendText"><Data ss:Type="String">Jadwal Request Libur Tetapi Tetap Masuk Kerja (Bisa Absen)</Data></Cell></Row>\n';
+      xml += '<Row ss:Height="18"><Cell ss:Index="2" ss:StyleID="sLateCell"><Data ss:Type="String">MERAH</Data></Cell><Cell ss:MergeAcross="5" ss:StyleID="sLegendText"><Data ss:Type="String">Terlambat Masuk Kerja</Data></Cell></Row>\n';
+      xml += '<Row ss:Height="18"><Cell ss:Index="2" ss:StyleID="sTime"><Data ss:Type="String">PUTIH</Data></Cell><Cell ss:MergeAcross="5" ss:StyleID="sLegendText"><Data ss:Type="String">Hadir Tepat Waktu (Normal)</Data></Cell></Row>\n';
 
       xml += '</Table>\n' +
         '<WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel">\n' +
@@ -3436,6 +3591,9 @@
         } else if (action === 'saveSettings' && typeof runner.apiSaveSettings === 'function') {
           runner.apiSaveSettings(extraParams.data || extraParams.settings || extraParams);
           rpcDispatched = true;
+        } else if (action === 'getLeaveRequests' && typeof runner.apiGetLeaveRequests === 'function') {
+          runner.apiGetLeaveRequests();
+          rpcDispatched = true;
         } else if (action === 'generateRecap' && typeof runner.apiGenerateBranchRecapSheets === 'function') {
           runner.apiGenerateBranchRecapSheets(extraParams.month, extraParams.year, extraParams.branchId || 'ALL');
           rpcDispatched = true;
@@ -3596,6 +3754,71 @@
   }
 
   // SINKRONISASI DATA KARYAWAN DENGAN GOOGLE SHEETS
+  function applyGasEmployeesList(rowsData) {
+    if (!Array.isArray(rowsData)) return [];
+    const importedEmployees = rowsData.map((emp, idx) => {
+      let branchId = emp.branchId || 'cabang-01';
+      const matchedBranch = state.branches.find(b =>
+        b.id.toLowerCase() === String(branchId).toLowerCase() ||
+        b.code.toLowerCase() === String(branchId).toLowerCase() ||
+        b.name.toLowerCase() === String(emp.branchName || branchId).toLowerCase()
+      );
+      if (matchedBranch) {
+        branchId = matchedBranch.id;
+      }
+      return {
+        id: emp.id || ('emp-' + (idx + 1)),
+        nik: String(emp.nik || '').trim(),
+        rfidUid: String(emp.rfidUid || '').trim(),
+        name: String(emp.name || '').trim(),
+        role: String(emp.role || 'Mekanik').trim(),
+        branchId: branchId,
+        phone: String(emp.phone || '').trim(),
+        shift: normalizeShiftKey(emp.shift || 'NORMAL'),
+        status: String(emp.status || 'AKTIF').toUpperCase().trim()
+      };
+    });
+    state.employees = importedEmployees;
+    saveState('employees');
+    renderEmployeesTable();
+    renderQuickSimButtons();
+    renderDashboard();
+    renderTodayStream();
+    populateLeaveRequestForm();
+    return importedEmployees;
+  }
+
+  function applyGasLeaveRequestsList(rowsData) {
+    if (!Array.isArray(rowsData)) return [];
+    state.leaveRequests = rowsData.map((lv, idx) => ({
+      id: String(lv.id || ('lv-' + (idx + 1))).trim(),
+      date: String(lv.date || '').trim(),
+      branchId: String(lv.branchId || '').trim(),
+      employeeNik: String(lv.employeeNik || '').trim(),
+      employeeName: String(lv.employeeName || '').trim(),
+      note: String(lv.note || 'Request Libur').trim(),
+      createdAt: String(lv.createdAt || '').trim()
+    }));
+    saveState('leaveRequests');
+    renderLeaveRequestsTable();
+    renderReportTable();
+    return state.leaveRequests;
+  }
+
+  async function pullLeaveRequestsFromGoogleSheets() {
+    const url = getEffectiveGasUrl();
+    try {
+      const json = await callGasApi(url, 'getLeaveRequests');
+      if (json && json.status === 'success' && Array.isArray(json.data)) {
+        applyGasLeaveRequestsList(json.data);
+        return json.data;
+      }
+    } catch (err) {
+      console.warn('Pull leaveRequests failed:', err);
+    }
+    return [];
+  }
+
   async function pullEmployeesFromGoogleSheets() {
     const url = getEffectiveGasUrl();
 
@@ -3610,39 +3833,7 @@
           return;
         }
 
-        // Normalisasi cabang dan mapping data
-        const importedEmployees = json.data.map((emp, idx) => {
-          let branchId = emp.branchId || 'cabang-01';
-          const matchedBranch = state.branches.find(b => 
-            b.id.toLowerCase() === branchId.toLowerCase() ||
-            b.code.toLowerCase() === branchId.toLowerCase() ||
-            b.name.toLowerCase() === (emp.branchName || branchId).toLowerCase()
-          );
-          if (matchedBranch) {
-            branchId = matchedBranch.id;
-          }
-          return {
-            id: emp.id || ('emp-' + (idx + 1)),
-            nik: String(emp.nik || '').trim(),
-            rfidUid: String(emp.rfidUid || '').trim(),
-            name: String(emp.name || '').trim(),
-            role: String(emp.role || 'Mekanik').trim(),
-            branchId: branchId,
-            phone: String(emp.phone || '').trim(),
-            status: String(emp.status || 'AKTIF').toUpperCase().trim()
-          };
-        });
-
-        // Gantikan data karyawan lokal dengan data dari Google Sheets
-        state.employees = importedEmployees;
-        saveState('employees');
-
-        // Perbarui semua tampilan antarmuka
-        renderEmployeesTable();
-        renderQuickSimButtons();
-        renderDashboard();
-        renderTodayStream();
-
+        const importedEmployees = applyGasEmployeesList(json.data);
         showToast(("✅ Berhasil menyelaraskan " + (importedEmployees.length) + " karyawan dari Google Sheets!"), 'toast-success');
       } else {
         showToast((json && json.message) || 'Gagal mengambil data karyawan dari Google Sheets.', 'toast-danger');
@@ -3795,10 +3986,11 @@
   }
 
   async function pullAllGasData() {
-    showToast('⏳ Menyelaraskan seluruh data dari Google Sheets (Cabang, Karyawan & Absensi)...', 'toast-warning');
+    showToast('⏳ Menyelaraskan seluruh data dari Google Sheets (Cabang, Karyawan, Absensi & Request Libur)...', 'toast-warning');
     await pullBranchesFromGoogleSheets();
     await pullEmployeesFromGoogleSheets();
     await pullAttendanceFromGoogleSheets();
+    await pullLeaveRequestsFromGoogleSheets();
     showToast('✅ Sinkronisasi lengkap seluruh data AHASS selesai!', 'toast-success');
   }
 
@@ -4847,8 +5039,8 @@
     const btnTestWa = document.getElementById('btnTestWaNotification');
     if (btnTestWa) {
       btnTestWa.addEventListener('click', () => {
-        const dummyEmp = state.employees[0];
-        const dummyBranch = state.branches[0];
+        const dummyEmp = (state.employees && state.employees[0]) || { name: 'Karyawan Contoh', nik: 'AH-0000', role: 'Mekanik', branchId: (state.branches[0] && state.branches[0].id) || 'cabang-01' };
+        const dummyBranch = state.branches.find(b => b.id === dummyEmp.branchId) || state.branches[0];
         const dummyRecord = {
           jamMasuk: '08:35:00',
           statusMasuk: 'TERLAMBAT',
@@ -4883,6 +5075,7 @@
           users: state.users,
           employees: state.employees,
           attendance: state.attendance,
+          leaveRequests: state.leaveRequests,
           settings: state.settings,
           waLogs: state.waLogs,
           backupDate: new Date().toISOString()
@@ -4898,17 +5091,22 @@
       });
     }
 
-    const btnResetDemo = document.getElementById('btnResetDemoData');
-    if (btnResetDemo) {
-      btnResetDemo.addEventListener('click', () => {
-        if (confirm('Reset seluruh data dan muat ulang data demonstrasi awal 10 Cabang AHASS DJ Jaya Motor?')) {
-          safeStorage.clear();
-          loadState();
-          updateSessionUI();
-          renderAllViews();
-          showToast('Data demo berhasil dimuat ulang!', 'toast-success');
-        }
-      });
+    // Jadwal Request Libur Handlers
+    const reqLiburCabang = document.getElementById('reqLiburCabang');
+    if (reqLiburCabang) {
+      reqLiburCabang.addEventListener('change', populateLeaveEmployeeSelect);
+    }
+    const btnAddLeave = document.getElementById('btnAddLeaveRequest');
+    if (btnAddLeave) {
+      btnAddLeave.addEventListener('click', addLeaveRequest);
+    }
+    const reqLiburFilterMonth = document.getElementById('reqLiburFilterMonth');
+    if (reqLiburFilterMonth) {
+      reqLiburFilterMonth.addEventListener('change', renderLeaveRequestsTable);
+    }
+    const btnSyncLeaveToSheets = document.getElementById('btnSyncLeaveToSheets');
+    if (btnSyncLeaveToSheets) {
+      btnSyncLeaveToSheets.addEventListener('click', () => dispatchLeaveRequestsToGas(true));
     }
 
     // Tombol Kosongkan Semua Absensi (Mulai Dari Nol)
@@ -5510,6 +5708,8 @@
     renderWaLogs();
     updateWaBadgeCount();
     populateSettingsInputs();
+    populateLeaveRequestForm();
+    renderLeaveRequestsTable();
   }
 
   // ============================================================
@@ -5749,61 +5949,46 @@
       console.warn('Error initGpsLocation:', e);
     }
 
-    // Auto-sync branches & employees dari Google Sheets jika berjalan di dalam Google Apps Script
-    try {
-      if (typeof google !== 'undefined' && google.script && google.script.run) {
-        if (typeof google.script.run.apiGetBranches === 'function') {
-          google.script.run
-            .withSuccessHandler(function (res) {
-              if (res && res.status === 'success' && Array.isArray(res.data) && res.data.length > 0) {
-                state.branches = res.data;
-                saveState('branches');
-                syncBranchUsers();
-                renderAllViews();
-              }
-            })
-            .apiGetBranches();
-        }
+    // Auto-sync live production data dari Google Sheets (berjalan di Google Apps Script MAUPUN GitHub Pages)
+    (function runStartupCloudSync() {
+      try {
+        const gasUrl = getEffectiveGasUrl();
+        if (!gasUrl && !(typeof google !== 'undefined' && google.script && google.script.run)) return;
 
-        if (typeof google.script.run.apiGetEmployees === 'function') {
-          google.script.run
-            .withSuccessHandler(function (res) {
-              if (res && res.status === 'success' && Array.isArray(res.data) && res.data.length > 0) {
-                state.employees = res.data;
-                saveState('employees');
-                renderEmployeesTable();
-                renderQuickSimButtons();
-                renderDashboard();
-                renderTodayStream();
-                console.log('Auto-synced ' + (res.data.length) + ' employees from Google Sheets.');
-              }
-            })
-            .apiGetEmployees();
-        }
+        callGasApi(gasUrl, 'getBranches').then(res => {
+          if (res && res.status === 'success' && Array.isArray(res.data) && res.data.length > 0) {
+            state.branches = res.data;
+            saveState('branches');
+            syncBranchUsers();
+            renderAllViews();
+          }
+        }).catch(() => {});
 
-        if (typeof google.script.run.apiGetSettings === 'function') {
-          google.script.run
-            .withSuccessHandler(function (res) {
-              if (res && res.status === 'success' && res.data) {
-                applyGasSettings(res.data);
-                console.log('Auto-synced settings from Google Sheets:', res.data);
-              }
-            })
-            .apiGetSettings();
-        }
+        callGasApi(gasUrl, 'getEmployees').then(res => {
+          if (res && res.status === 'success' && Array.isArray(res.data) && res.data.length > 0) {
+            applyGasEmployeesList(res.data);
+          }
+        }).catch(() => {});
 
-        if (typeof google.script.run.apiGetAttendance === 'function') {
-          google.script.run
-            .withSuccessHandler(function (res) {
-              if (res && res.status === 'success' && Array.isArray(res.data) && res.data.length > 0) {
-                applyGasAttendanceList(res.data);
-                console.log('Auto-synced ' + res.data.length + ' attendance logs from Google Sheets.');
-              }
-            })
-            .apiGetAttendance('ALL');
-        }
-      }
-    } catch (eAutoSync) {}
+        callGasApi(gasUrl, 'getSettings').then(res => {
+          if (res && res.status === 'success' && res.data) {
+            applyGasSettings(res.data);
+          }
+        }).catch(() => {});
+
+        callGasApi(gasUrl, 'getAttendance', { branch: 'ALL' }).then(res => {
+          if (res && res.status === 'success' && Array.isArray(res.data)) {
+            applyGasAttendanceList(res.data);
+          }
+        }).catch(() => {});
+
+        callGasApi(gasUrl, 'getLeaveRequests').then(res => {
+          if (res && res.status === 'success' && Array.isArray(res.data)) {
+            applyGasLeaveRequestsList(res.data);
+          }
+        }).catch(() => {});
+      } catch (eAutoSync) {}
+    })();
 
     // Attempt to unlock audio context on first user click
     try {
