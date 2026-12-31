@@ -80,13 +80,17 @@
   };
 
   const DEFAULT_SETTINGS = {
+    jamMasukPagi: '07:00',
+    toleransiMenitPagi: 0,
+    jamPulangPagi: '15:00',
     jamMasuk: '08:00',
     toleransiMenit: 0,
-    jamPulang: '16:00',
+    jamPulang: '17:00',
     jamMasukSiang: '13:00',
     toleransiMenitSiang: 0,
     jamPulangSiang: '21:00',
     nominalSanksi: 25000,
+    branchShifts: {},
     waAdminNumber: '6281234567890',
     waMode: 'direct_link', // 'direct_link' | 'api_gateway' | 'auto_log'
     waApiEndpoint: '',
@@ -835,24 +839,18 @@
       }
     }
 
-    // Update shift hours display
+    // Update shift hours display using active branch shift config
+    const activeBranchCfg = getBranchShiftConfig(currentBranch ? currentBranch.id : null);
     const kioskShift = document.getElementById('kioskShiftHours');
     const kioskTol = document.getElementById('kioskShiftToleransi');
     if (kioskShift) {
-      const jm = (state.settings && state.settings.jamMasuk) || '08:00';
-      const jp = (state.settings && state.settings.jamPulang) || '16:00';
-      const jmSiang = (state.settings && state.settings.jamMasukSiang) || '13:00';
-      const jpSiang = (state.settings && state.settings.jamPulangSiang) || '21:00';
-      kioskShift.innerHTML = ("Pagi: " + (jm) + " - " + (jp) + " | Siang: " + (jmSiang) + " - " + (jpSiang) + " WIB");
+      kioskShift.innerHTML = ('Pagi: ' + activeBranchCfg.jamMasukPagi + '-' + activeBranchCfg.jamPulangPagi + ' | Normal: ' + activeBranchCfg.jamMasuk + '-' + activeBranchCfg.jamPulang + ' | Siang: ' + activeBranchCfg.jamMasukSiang + '-' + activeBranchCfg.jamPulangSiang);
     }
     if (kioskTol) {
-      const jm = (state.settings && state.settings.jamMasuk) || '08:00';
-      const tol = parseInt((state.settings && state.settings.toleransiMenit) || 0, 10);
-      const jmSiang = (state.settings && state.settings.jamMasukSiang) || '13:00';
-      const tolSiang = parseInt((state.settings && state.settings.toleransiMenitSiang) || 0, 10);
-      const tolPagiStr = tol > 0 ? (" (+" + tol + "m)") : "";
-      const tolSiangStr = tolSiang > 0 ? (" (+" + tolSiang + "m)") : "";
-      kioskTol.innerHTML = ("Batas: Pagi <strong>" + (jm) + "</strong>" + (tolPagiStr) + " | Siang <strong>" + (jmSiang) + "</strong>" + (tolSiangStr) + " WIB");
+      const tolPagiStr = activeBranchCfg.toleransiMenitPagi > 0 ? (' (+' + activeBranchCfg.toleransiMenitPagi + 'm)') : '';
+      const tolNormStr = activeBranchCfg.toleransiMenit > 0 ? (' (+' + activeBranchCfg.toleransiMenit + 'm)') : '';
+      const tolSiangStr = activeBranchCfg.toleransiMenitSiang > 0 ? (' (+' + activeBranchCfg.toleransiMenitSiang + 'm)') : '';
+      kioskTol.innerHTML = ('Batas: Pagi <strong>' + activeBranchCfg.jamMasukPagi + '</strong>' + tolPagiStr + ' | Normal <strong>' + activeBranchCfg.jamMasuk + '</strong>' + tolNormStr + ' | Siang <strong>' + activeBranchCfg.jamMasukSiang + '</strong>' + tolSiangStr);
     }
 
     renderKioskBranchMap();
@@ -1239,12 +1237,13 @@
 
     if (!todayRecord) {
       // ---------------------------------------------------------
-      // SCENARIO 1: ABSENSI MASUK (CLOCK IN)
+      // SCENARIO 1: ABSENSI MASUK (CLOCK IN) - 3 SHIFT PER CABANG
       // ---------------------------------------------------------
-      const isShiftSiang = (employee.shift === 'SIANG') || (employee.shift !== 'PAGI' && now.getHours() >= 12);
-      const shiftName = isShiftSiang ? 'Shift Siang' : 'Shift Pagi';
-      const standardMasuk = isShiftSiang ? (state.settings.jamMasukSiang || '13:00') : (state.settings.jamMasuk || '08:00');
-      const toleransi = parseInt(isShiftSiang ? (state.settings.toleransiMenitSiang || 0) : (state.settings.toleransiMenit || 0), 10);
+      const rawEmpShift = normalizeShiftKey(employee.shift || (now.getHours() >= 12 ? 'SIANG' : 'NORMAL'));
+      const shiftRule = resolveEmployeeShiftRule(branchToRecord, rawEmpShift);
+      const shiftName = shiftRule.label;
+      const standardMasuk = shiftRule.masuk;
+      const toleransi = shiftRule.toleransi;
 
       const [stdH, stdM] = standardMasuk.split(':').map(Number);
       const standardDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), stdH, stdM + toleransi, 0);
@@ -1259,7 +1258,7 @@
         menitTerlambat = Math.ceil(diffMs / (1000 * 60));
       }
 
-      const nominalSanksi = (statusMasuk === 'TERLAMBAT') ? (state.settings.nominalSanksi != null ? state.settings.nominalSanksi : 25000) : 0;
+      const nominalSanksi = (statusMasuk === 'TERLAMBAT') ? shiftRule.sanksi : 0;
 
       todayRecord = {
         id: ("att-" + (Date.now()) + "-" + (Math.floor(Math.random() * 1000))),
@@ -1270,7 +1269,7 @@
         branchId: branchToRecord,
         rfidUid: employee.rfidUid,
         date: todayStr,
-        shift: isShiftSiang ? 'SIANG' : 'PAGI',
+        shift: shiftRule.key,
         jamMasuk: timeStr,
         statusMasuk: statusMasuk,
         menitTerlambat: menitTerlambat,
@@ -1336,9 +1335,9 @@
       const diffWorkMs = Math.max(0, now.getTime() - masukTime.getTime());
       const diffWorkMinutes = Math.floor(diffWorkMs / (1000 * 60));
 
-      const isShiftSiang = todayRecord.shift === 'SIANG';
-      const shiftName = isShiftSiang ? 'Shift Siang' : 'Shift Pagi';
-      const standardPulang = isShiftSiang ? (state.settings.jamPulangSiang || '21:00') : (state.settings.jamPulang || '16:00');
+      const shiftRuleOut = resolveEmployeeShiftRule(branchToRecord, todayRecord.shift || employee.shift || 'NORMAL');
+      const shiftName = shiftRuleOut.label;
+      const standardPulang = shiftRuleOut.pulang;
       const [stdH, stdM] = standardPulang.split(':').map(Number);
       const standardPulangDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), stdH, stdM, 0);
 
@@ -1655,7 +1654,8 @@
   function formatWaMessage(record, employee, branchObj) {
     const sanksiNom = record.sanksiDenda || (state.settings.nominalSanksi != null ? state.settings.nominalSanksi : 25000);
     const sanksiFormatted = Number(sanksiNom).toLocaleString('id-ID');
-    const shiftLabel = record.shift === 'SIANG' ? 'Shift Siang' : 'Shift Pagi';
+    const shiftNorm = normalizeShiftKey(record.shift);
+    const shiftLabel = shiftNorm === 'SIANG' ? 'Shift Siang' : (shiftNorm === 'PAGI' ? 'Shift Pagi' : 'Shift Normal');
     return "⚠️ *NOTIFIKASI KETERLAMBATAN KARYAWAN* ⚠️\n" +
       "*AHASS DJ JAYA MOTOR*\n" +
       "----------------------------------------\n" +
@@ -2385,7 +2385,8 @@
 
   function buildBranchMatrixRecapData(branch, bulan, tahun, statusFilter, query) {
     const daysInMonth = new Date(tahun, bulan, 0).getDate();
-    const batasMasuk = String((state.settings && state.settings.jamMasuk) || '08:00').replace('.', ':');
+    const bCfg = getBranchShiftConfig(branch ? branch.id : null);
+    const batasMasuk = normalizeTimeHHmm(bCfg.jamMasuk, '08:00');
 
     // Filter attendance for this branch and period
     const attByEmp = {};
@@ -2663,11 +2664,9 @@
 
     const elRuleBadge = document.getElementById('reportRuleBadge');
     if (elRuleBadge) {
-      const jmP = (state.settings && state.settings.jamMasuk) || '08:00';
-      const jpP = (state.settings && state.settings.jamPulang) || '16:00';
-      const jmS = (state.settings && state.settings.jamMasukSiang) || '13:00';
-      const jpS = (state.settings && state.settings.jamPulangSiang) || '21:00';
-      elRuleBadge.textContent = 'Pagi: ' + jmP + ' - ' + jpP + ' | Siang: ' + jmS + ' - ' + jpS + ' WITA';
+      const ruleBranchId = (cVal && cVal !== 'ALL') ? cVal : ((state.currentSession && state.currentSession.branchId) ? state.currentSession.branchId : null);
+      const rCfg = getBranchShiftConfig(ruleBranchId);
+      elRuleBadge.textContent = 'Pagi: ' + rCfg.jamMasukPagi + '-' + rCfg.jamPulangPagi + ' | Normal: ' + rCfg.jamMasuk + '-' + rCfg.jamPulang + ' | Siang: ' + rCfg.jamMasukSiang + '-' + rCfg.jamPulangSiang;
     }
 
     // UPDATE TANDA TANGAN KEPALA BENGKEL SESUAI CABANG
@@ -3058,9 +3057,9 @@
         if (branchFilter !== 'ALL' && emp.branchId !== branchFilter) return false;
       }
 
-      // Shift Filter
+      // Shift Filter (3 shifts: PAGI, NORMAL, SIANG)
       if (shiftFilter !== 'ALL') {
-        const empShift = emp.shift === 'SIANG' ? 'SIANG' : 'PAGI';
+        const empShift = normalizeShiftKey(emp.shift);
         if (empShift !== shiftFilter) return false;
       }
 
@@ -3086,10 +3085,16 @@
     tbody.innerHTML = filtered.map((emp, idx) => {
       const branchObj = state.branches.find(b => b.id === emp.branchId) || { name: emp.branchId };
       const isResign = emp.status === 'RESIGN';
-      const empShift = emp.shift === 'SIANG' ? 'SIANG' : 'PAGI';
-      const shiftBtnHtml = empShift === 'SIANG'
-        ? '<button type="button" class="btn-shift-badge shift-siang btn-toggle-shift" data-id="' + emp.id + '" title="Shift Siang (13:00 - 21:00 WIB). Klik untuk beralih ke Shift Pagi">🌙 Siang</button>'
-        : '<button type="button" class="btn-shift-badge shift-pagi btn-toggle-shift" data-id="' + emp.id + '" title="Shift Pagi (08:00 - 16:00 WIB). Klik untuk beralih ke Shift Siang">☀️ Pagi</button>';
+      const empShift = normalizeShiftKey(emp.shift);
+      const empRule = resolveEmployeeShiftRule(emp.branchId, empShift);
+      let shiftBtnHtml = '';
+      if (empShift === 'PAGI') {
+        shiftBtnHtml = '<button type="button" class="btn-shift-badge shift-pagi btn-toggle-shift" data-id="' + emp.id + '" title="' + empRule.label + ' (' + empRule.masuk + ' - ' + empRule.pulang + '). Klik untuk ganti ke Shift Normal">🌅 Pagi</button>';
+      } else if (empShift === 'SIANG') {
+        shiftBtnHtml = '<button type="button" class="btn-shift-badge shift-siang btn-toggle-shift" data-id="' + emp.id + '" title="' + empRule.label + ' (' + empRule.masuk + ' - ' + empRule.pulang + '). Klik untuk ganti ke Shift Pagi">🌙 Siang</button>';
+      } else {
+        shiftBtnHtml = '<button type="button" class="btn-shift-badge shift-normal btn-toggle-shift" data-id="' + emp.id + '" title="' + empRule.label + ' (' + empRule.masuk + ' - ' + empRule.pulang + '). Klik untuk ganti ke Shift Siang">🏢 Normal</button>';
+      }
 
       return '<tr style="' + (isResign ? 'opacity: 0.6; background: rgba(0,0,0,0.2);' : '') + '">' +
         '<td>' + (idx + 1) + '</td>' +
@@ -3139,13 +3144,14 @@
   function toggleEmployeeShift(id) {
     const emp = state.employees.find(e => e.id === id);
     if (!emp) return;
-    const currentShift = emp.shift === 'SIANG' ? 'SIANG' : 'PAGI';
-    const nextShift = currentShift === 'SIANG' ? 'PAGI' : 'SIANG';
+    const currentShift = normalizeShiftKey(emp.shift);
+    const nextShift = currentShift === 'PAGI' ? 'NORMAL' : (currentShift === 'NORMAL' ? 'SIANG' : 'PAGI');
     emp.shift = nextShift;
     saveState('employees');
     renderEmployeesTable();
-    const shiftLabel = nextShift === 'SIANG' ? '🌙 Shift Siang (13:00 - 21:00 WIB)' : '☀️ Shift Pagi (08:00 - 16:00 WIB)';
-    showToast(('Shift kerja ' + (emp.name) + ' diubah menjadi ' + (shiftLabel) + '.'), 'toast-success');
+    const rule = resolveEmployeeShiftRule(emp.branchId, nextShift);
+    const icon = nextShift === 'PAGI' ? '🌅' : (nextShift === 'SIANG' ? '🌙' : '🏢');
+    showToast(('Shift kerja ' + (emp.name) + ' diubah menjadi ' + icon + ' ' + (rule.label) + ' (' + (rule.masuk) + ' - ' + (rule.pulang) + ').'), 'toast-success');
     if (typeof pushEmployeesToGoogleSheets === 'function') {
       pushEmployeesToGoogleSheets();
     }
@@ -3174,26 +3180,34 @@
     }
   }
 
-  function setModalShiftSelection(shift) {
-    const isSiang = (shift === 'SIANG');
+  function updateModalShiftButtonLabels(branchId) {
+    const cfg = getBranchShiftConfig(branchId);
     const btnPagi = document.getElementById('btnOptShiftPagi');
+    const btnNormal = document.getElementById('btnOptShiftNormal');
+    const btnSiang = document.getElementById('btnOptShiftSiang');
+    if (btnPagi) btnPagi.textContent = '🌅 Pagi (' + cfg.jamMasukPagi + ' - ' + cfg.jamPulangPagi + ')';
+    if (btnNormal) btnNormal.textContent = '🏢 Normal (' + cfg.jamMasuk + ' - ' + cfg.jamPulang + ')';
+    if (btnSiang) btnSiang.textContent = '🌙 Siang (' + cfg.jamMasukSiang + ' - ' + cfg.jamPulangSiang + ')';
+  }
+
+  function setModalShiftSelection(shift) {
+    const sKey = normalizeShiftKey(shift);
+    const btnPagi = document.getElementById('btnOptShiftPagi');
+    const btnNormal = document.getElementById('btnOptShiftNormal');
     const btnSiang = document.getElementById('btnOptShiftSiang');
     const inputShift = document.getElementById('empShift');
-    if (inputShift) inputShift.value = isSiang ? 'SIANG' : 'PAGI';
+    if (inputShift) inputShift.value = sKey;
     if (btnPagi) {
-      if (isSiang) {
-        btnPagi.className = 'btn btn-outline-primary flex-fill btn-shift-opt';
-      } else {
-        btnPagi.className = 'btn btn-primary flex-fill btn-shift-opt active';
-      }
+      btnPagi.className = (sKey === 'PAGI') ? 'btn btn-info flex-fill btn-shift-opt active' : 'btn btn-outline-primary flex-fill btn-shift-opt';
+    }
+    if (btnNormal) {
+      btnNormal.className = (sKey === 'NORMAL') ? 'btn btn-primary flex-fill btn-shift-opt active' : 'btn btn-outline-primary flex-fill btn-shift-opt';
     }
     if (btnSiang) {
-      if (isSiang) {
-        btnSiang.className = 'btn btn-warning flex-fill btn-shift-opt active';
-      } else {
-        btnSiang.className = 'btn btn-outline-warning flex-fill btn-shift-opt';
-      }
+      btnSiang.className = (sKey === 'SIANG') ? 'btn btn-warning flex-fill btn-shift-opt active' : 'btn btn-outline-warning flex-fill btn-shift-opt';
     }
+    const selCabang = document.getElementById('empCabang');
+    updateModalShiftButtonLabels(selCabang ? selCabang.value : null);
   }
 
   function openEmployeeModal(editId = null, presetUid = null) {
@@ -3235,7 +3249,7 @@
       cabangSelect.value = emp.branchId;
       phoneInput.value = emp.phone || '';
       statusSelect.value = emp.status || 'AKTIF';
-      setModalShiftSelection(emp.shift || 'PAGI');
+      setModalShiftSelection(emp.shift || 'NORMAL');
     } else {
       title.textContent = 'Tambah Karyawan Baru';
       idInput.value = '';
@@ -3253,7 +3267,7 @@
       cabangSelect.value = state.currentSession.branchId || state.branches[0].id;
       phoneInput.value = '';
       statusSelect.value = 'AKTIF';
-      setModalShiftSelection('PAGI');
+      setModalShiftSelection('NORMAL');
     }
 
     modal.classList.remove('d-none');
@@ -3272,7 +3286,7 @@
     const phone = document.getElementById('empPhone').value.trim();
     const status = document.getElementById('empStatus').value;
     const shiftInput = document.getElementById('empShift');
-    const shift = (shiftInput && shiftInput.value === 'SIANG') ? 'SIANG' : 'PAGI';
+    const shift = normalizeShiftKey(shiftInput ? shiftInput.value : 'NORMAL');
 
     if (!nik || !uid || !nama) {
       showToast('Harap lengkapi NIK, UID RFID, dan Nama Karyawan!', 'toast-danger');
@@ -4216,7 +4230,164 @@
     }
   }
 
+  function normalizeTimeHHmm(val, fallback) {
+    const fb = fallback || '08:00';
+    if (val === undefined || val === null) return fb;
+    const s = String(val).trim();
+    if (!s) return fb;
+    const m = s.match(/(\d{1,2})[:.](\d{2})/);
+    if (m) {
+      const hh = parseInt(m[1], 10);
+      const mm = parseInt(m[2], 10);
+      if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+        return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+      }
+    }
+    return fb;
+  }
+
+  function normalizeShiftKey(val) {
+    const s = String(val || 'NORMAL').toUpperCase().trim();
+    if (s === 'PAGI' || s === 'SIANG' || s === 'NORMAL') return s;
+    return 'NORMAL';
+  }
+
+  function getGlobalShiftDefaults() {
+    const s = state.settings || {};
+    return {
+      jamMasukPagi: normalizeTimeHHmm(s.jamMasukPagi, '07:00'),
+      toleransiMenitPagi: parseInt(s.toleransiMenitPagi != null ? s.toleransiMenitPagi : 0, 10) || 0,
+      jamPulangPagi: normalizeTimeHHmm(s.jamPulangPagi, '15:00'),
+      jamMasuk: normalizeTimeHHmm(s.jamMasuk, '08:00'),
+      toleransiMenit: parseInt(s.toleransiMenit != null ? s.toleransiMenit : 0, 10) || 0,
+      jamPulang: normalizeTimeHHmm(s.jamPulang, '17:00'),
+      jamMasukSiang: normalizeTimeHHmm(s.jamMasukSiang, '13:00'),
+      toleransiMenitSiang: parseInt(s.toleransiMenitSiang != null ? s.toleransiMenitSiang : 0, 10) || 0,
+      jamPulangSiang: normalizeTimeHHmm(s.jamPulangSiang, '21:00'),
+      nominalSanksi: parseInt(s.nominalSanksi != null ? s.nominalSanksi : 25000, 10) || 0
+    };
+  }
+
+  function getBranchShiftConfig(branchId) {
+    const g = getGlobalShiftDefaults();
+    const map = (state.settings && state.settings.branchShifts && typeof state.settings.branchShifts === 'object') ? state.settings.branchShifts : {};
+    if (!branchId || branchId === 'GLOBAL' || !map[branchId]) {
+      return Object.assign({ isCustom: false }, g);
+    }
+    const ov = map[branchId];
+    return {
+      isCustom: true,
+      jamMasukPagi: normalizeTimeHHmm(ov.jamMasukPagi, g.jamMasukPagi),
+      toleransiMenitPagi: ov.toleransiMenitPagi !== undefined ? (parseInt(ov.toleransiMenitPagi, 10) || 0) : g.toleransiMenitPagi,
+      jamPulangPagi: normalizeTimeHHmm(ov.jamPulangPagi, g.jamPulangPagi),
+      jamMasuk: normalizeTimeHHmm(ov.jamMasuk, g.jamMasuk),
+      toleransiMenit: ov.toleransiMenit !== undefined ? (parseInt(ov.toleransiMenit, 10) || 0) : g.toleransiMenit,
+      jamPulang: normalizeTimeHHmm(ov.jamPulang, g.jamPulang),
+      jamMasukSiang: normalizeTimeHHmm(ov.jamMasukSiang, g.jamMasukSiang),
+      toleransiMenitSiang: ov.toleransiMenitSiang !== undefined ? (parseInt(ov.toleransiMenitSiang, 10) || 0) : g.toleransiMenitSiang,
+      jamPulangSiang: normalizeTimeHHmm(ov.jamPulangSiang, g.jamPulangSiang),
+      nominalSanksi: ov.nominalSanksi !== undefined ? (parseInt(ov.nominalSanksi, 10) || 0) : g.nominalSanksi
+    };
+  }
+
+  function resolveEmployeeShiftRule(branchId, shiftKey) {
+    const cfg = getBranchShiftConfig(branchId);
+    const key = normalizeShiftKey(shiftKey);
+    if (key === 'PAGI') {
+      return { key: 'PAGI', label: 'Shift Pagi', masuk: cfg.jamMasukPagi, toleransi: cfg.toleransiMenitPagi, pulang: cfg.jamPulangPagi, sanksi: cfg.nominalSanksi };
+    }
+    if (key === 'SIANG') {
+      return { key: 'SIANG', label: 'Shift Siang', masuk: cfg.jamMasukSiang, toleransi: cfg.toleransiMenitSiang, pulang: cfg.jamPulangSiang, sanksi: cfg.nominalSanksi };
+    }
+    return { key: 'NORMAL', label: 'Shift Normal', masuk: cfg.jamMasuk, toleransi: cfg.toleransiMenit, pulang: cfg.jamPulang, sanksi: cfg.nominalSanksi };
+  }
+
+  function populateShiftBranchSelect() {
+    const sel = document.getElementById('setShiftBranchSelect');
+    if (!sel) return;
+    const prevVal = sel.value || 'GLOBAL';
+    const map = (state.settings && state.settings.branchShifts && typeof state.settings.branchShifts === 'object') ? state.settings.branchShifts : {};
+    const branches = (state.branches && state.branches.length > 0) ? state.branches : DEFAULT_BRANCHES;
+    let html = '<option value="GLOBAL">-- STANDAR DEFAULT SEMUA CABANG --</option>';
+    branches.forEach(b => {
+      const tag = map[b.id] ? ' [Khusus]' : ' [Default]';
+      html += '<option value="' + b.id + '">' + escapeHtml(b.name + tag) + '</option>';
+    });
+    sel.innerHTML = html;
+    if (Array.from(sel.options).some(o => o.value === prevVal)) {
+      sel.value = prevVal;
+    } else {
+      sel.value = 'GLOBAL';
+    }
+  }
+
+  function renderBranchShiftsSummaryTable() {
+    const tbody = document.getElementById('branchShiftsSummaryBody');
+    if (!tbody) return;
+    const branches = (state.branches && state.branches.length > 0) ? state.branches : DEFAULT_BRANCHES;
+    tbody.innerHTML = branches.map(b => {
+      const cfg = getBranchShiftConfig(b.id);
+      const badge = cfg.isCustom
+        ? '<span class="badge badge-info" style="font-size:0.66rem;">Khusus</span>'
+        : '<span class="badge badge-secondary" style="font-size:0.66rem;">Default</span>';
+      return '<tr class="row-shift-branch-pick" data-branch-id="' + b.id + '" style="cursor:pointer;" title="Klik untuk mengatur shift ' + escapeHtml(b.name) + '">' +
+        '<td><strong>' + escapeHtml(b.code || b.id) + '</strong></td>' +
+        '<td style="font-family:var(--font-mono);">' + cfg.jamMasukPagi + '-' + cfg.jamPulangPagi + '</td>' +
+        '<td style="font-family:var(--font-mono);">' + cfg.jamMasuk + '-' + cfg.jamPulang + '</td>' +
+        '<td style="font-family:var(--font-mono);">' + cfg.jamMasukSiang + '-' + cfg.jamPulangSiang + '</td>' +
+        '<td>' + badge + '</td>' +
+        '</tr>';
+    }).join('');
+
+    tbody.querySelectorAll('.row-shift-branch-pick').forEach(tr => {
+      tr.addEventListener('click', () => {
+        const bId = tr.getAttribute('data-branch-id');
+        const sel = document.getElementById('setShiftBranchSelect');
+        if (sel && bId) {
+          sel.value = bId;
+          populateSettingsInputs();
+        }
+      });
+    });
+  }
+
   function populateSettingsInputs() {
+    populateShiftBranchSelect();
+
+    const selBranch = document.getElementById('setShiftBranchSelect');
+    const targetBranchId = selBranch ? selBranch.value : 'GLOBAL';
+    const cfg = getBranchShiftConfig(targetBranchId);
+
+    const badgeEl = document.getElementById('setShiftBranchBadge');
+    const hintEl = document.getElementById('setShiftBranchHint');
+    const btnReset = document.getElementById('btnResetBranchShift');
+
+    if (targetBranchId === 'GLOBAL') {
+      if (badgeEl) {
+        badgeEl.textContent = 'STANDAR GLOBAL (10 CABANG)';
+        badgeEl.className = 'badge badge-info';
+      }
+      if (hintEl) hintEl.textContent = 'Mengatur standar jam default untuk cabang yang belum disetel khusus.';
+      if (btnReset) btnReset.classList.add('d-none');
+    } else {
+      const bObj = state.branches.find(b => b.id === targetBranchId);
+      const bLabel = bObj ? bObj.code : targetBranchId;
+      if (badgeEl) {
+        badgeEl.textContent = bLabel + (cfg.isCustom ? ' • KHUSUS' : ' • IKUT GLOBAL');
+        badgeEl.className = cfg.isCustom ? 'badge badge-warning' : 'badge badge-secondary';
+      }
+      if (hintEl) {
+        hintEl.textContent = 'Mengatur jadwal 3 shift khusus untuk ' + (bObj ? bObj.name : targetBranchId) + '. Klik Simpan di bawah untuk menerapkan.';
+      }
+      if (btnReset) {
+        if (cfg.isCustom) btnReset.classList.remove('d-none');
+        else btnReset.classList.add('d-none');
+      }
+    }
+
+    const setMasukPagi = document.getElementById('setJamMasukPagi');
+    const setTolPagi = document.getElementById('setToleransiMenitPagi');
+    const setPulangPagi = document.getElementById('setJamPulangPagi');
     const setMasuk = document.getElementById('setJamMasuk');
     const setToleransi = document.getElementById('setToleransiMenit');
     const setPulang = document.getElementById('setJamPulang');
@@ -4228,32 +4399,45 @@
     const setStrict = document.getElementById('setGpsStrictTracking');
     const setWa = document.getElementById('setWaAdminNumber');
 
-    if (setMasuk && state.settings.jamMasuk) setMasuk.value = state.settings.jamMasuk;
-    if (setToleransi && state.settings.toleransiMenit !== undefined) setToleransi.value = state.settings.toleransiMenit;
-    if (setPulang && state.settings.jamPulang) setPulang.value = state.settings.jamPulang;
-    if (setMasukSiang && state.settings.jamMasukSiang) setMasukSiang.value = state.settings.jamMasukSiang;
-    if (setToleransiSiang && state.settings.toleransiMenitSiang !== undefined) setToleransiSiang.value = state.settings.toleransiMenitSiang;
-    if (setPulangSiang && state.settings.jamPulangSiang) setPulangSiang.value = state.settings.jamPulangSiang;
-    if (setSanksi && state.settings.nominalSanksi !== undefined) setSanksi.value = state.settings.nominalSanksi;
+    if (setMasukPagi) setMasukPagi.value = normalizeTimeHHmm(cfg.jamMasukPagi, '07:00');
+    if (setTolPagi) setTolPagi.value = cfg.toleransiMenitPagi;
+    if (setPulangPagi) setPulangPagi.value = normalizeTimeHHmm(cfg.jamPulangPagi, '15:00');
+    if (setMasuk) setMasuk.value = normalizeTimeHHmm(cfg.jamMasuk, '08:00');
+    if (setToleransi) setToleransi.value = cfg.toleransiMenit;
+    if (setPulang) setPulang.value = normalizeTimeHHmm(cfg.jamPulang, '17:00');
+    if (setMasukSiang) setMasukSiang.value = normalizeTimeHHmm(cfg.jamMasukSiang, '13:00');
+    if (setToleransiSiang) setToleransiSiang.value = cfg.toleransiMenitSiang;
+    if (setPulangSiang) setPulangSiang.value = normalizeTimeHHmm(cfg.jamPulangSiang, '21:00');
+    if (setSanksi) setSanksi.value = cfg.nominalSanksi;
     if (setRadius && state.settings.gpsRadiusMeters) setRadius.value = state.settings.gpsRadiusMeters;
     if (setStrict && state.settings.gpsStrictTracking !== undefined) setStrict.checked = state.settings.gpsStrictTracking !== false;
     if (setWa && state.settings.waAdminNumber) setWa.value = state.settings.waAdminNumber;
+
+    renderBranchShiftsSummaryTable();
   }
 
   function applyGasSettings(gasData) {
     if (!gasData) return;
-    if (gasData.jamMasuk) state.settings.jamMasuk = gasData.jamMasuk;
+    if (gasData.jamMasukPagi) state.settings.jamMasukPagi = normalizeTimeHHmm(gasData.jamMasukPagi, '07:00');
+    if (gasData.toleransiMenitPagi !== undefined) state.settings.toleransiMenitPagi = gasData.toleransiMenitPagi;
+    if (gasData.jamPulangPagi) state.settings.jamPulangPagi = normalizeTimeHHmm(gasData.jamPulangPagi, '15:00');
+    if (gasData.jamMasuk) state.settings.jamMasuk = normalizeTimeHHmm(gasData.jamMasuk, '08:00');
     if (gasData.toleransiMenit !== undefined) state.settings.toleransiMenit = gasData.toleransiMenit;
-    if (gasData.jamPulang) state.settings.jamPulang = gasData.jamPulang;
-    if (gasData.jamMasukSiang) state.settings.jamMasukSiang = gasData.jamMasukSiang;
+    if (gasData.jamPulang) state.settings.jamPulang = normalizeTimeHHmm(gasData.jamPulang, '17:00');
+    if (gasData.jamMasukSiang) state.settings.jamMasukSiang = normalizeTimeHHmm(gasData.jamMasukSiang, '13:00');
     if (gasData.toleransiMenitSiang !== undefined) state.settings.toleransiMenitSiang = gasData.toleransiMenitSiang;
-    if (gasData.jamPulangSiang) state.settings.jamPulangSiang = gasData.jamPulangSiang;
+    if (gasData.jamPulangSiang) state.settings.jamPulangSiang = normalizeTimeHHmm(gasData.jamPulangSiang, '21:00');
     if (gasData.nominalSanksi !== undefined) state.settings.nominalSanksi = gasData.nominalSanksi;
+    if (gasData.branchShifts && typeof gasData.branchShifts === 'object') {
+      state.settings.branchShifts = gasData.branchShifts;
+    }
     if (gasData.gpsRadiusMeters) state.settings.gpsRadiusMeters = gasData.gpsRadiusMeters;
     if (gasData.waAdminNumber) state.settings.waAdminNumber = gasData.waAdminNumber;
     saveState('settings');
     updateSessionUI();
     populateSettingsInputs();
+    renderEmployeesTable();
+    renderReportTable();
   }
 
   function dispatchSettingsToGas(newSettings) {
@@ -4333,10 +4517,42 @@
       });
     }
 
-    // Jam Kerja Save
+    // Jam Kerja & Per-Branch 3-Shift Save + Branch Selector
+    const selShiftBranch = document.getElementById('setShiftBranchSelect');
+    if (selShiftBranch) {
+      selShiftBranch.addEventListener('change', () => {
+        populateSettingsInputs();
+      });
+    }
+
+    const btnResetBranchShift = document.getElementById('btnResetBranchShift');
+    if (btnResetBranchShift) {
+      btnResetBranchShift.addEventListener('click', () => {
+        const selB = document.getElementById('setShiftBranchSelect');
+        const bId = selB ? selB.value : 'GLOBAL';
+        if (!bId || bId === 'GLOBAL') return;
+        if (state.settings.branchShifts && state.settings.branchShifts[bId]) {
+          delete state.settings.branchShifts[bId];
+        }
+        saveState('settings');
+        updateSessionUI();
+        populateSettingsInputs();
+        renderEmployeesTable();
+        renderReportTable();
+        dispatchSettingsToGas(state.settings);
+        showToast('Pengaturan shift cabang dikembalikan ke Standar Global.', 'toast-success');
+      });
+    }
+
     const btnSimpanJam = document.getElementById('btnSimpanJamKerja');
     if (btnSimpanJam) {
       btnSimpanJam.addEventListener('click', () => {
+        const selB = document.getElementById('setShiftBranchSelect');
+        const targetBranchId = selB ? selB.value : 'GLOBAL';
+
+        const inpMasukPagi = document.getElementById('setJamMasukPagi');
+        const inpTolPagi = document.getElementById('setToleransiMenitPagi');
+        const inpPulangPagi = document.getElementById('setJamPulangPagi');
         const inpMasuk = document.getElementById('setJamMasuk');
         const inpTol = document.getElementById('setToleransiMenit');
         const inpPulang = document.getElementById('setJamPulang');
@@ -4345,20 +4561,47 @@
         const inpPulangSiang = document.getElementById('setJamPulangSiang');
         const inpSanksi = document.getElementById('setNominalSanksi');
 
-        if (inpMasuk && inpMasuk.value) state.settings.jamMasuk = inpMasuk.value;
-        if (inpTol) state.settings.toleransiMenit = parseInt(inpTol.value || 0, 10);
-        if (inpPulang && inpPulang.value) state.settings.jamPulang = inpPulang.value;
+        const payloadShift = {
+          jamMasukPagi: normalizeTimeHHmm(inpMasukPagi && inpMasukPagi.value, '07:00'),
+          toleransiMenitPagi: inpTolPagi ? (parseInt(inpTolPagi.value || 0, 10) || 0) : 0,
+          jamPulangPagi: normalizeTimeHHmm(inpPulangPagi && inpPulangPagi.value, '15:00'),
+          jamMasuk: normalizeTimeHHmm(inpMasuk && inpMasuk.value, '08:00'),
+          toleransiMenit: inpTol ? (parseInt(inpTol.value || 0, 10) || 0) : 0,
+          jamPulang: normalizeTimeHHmm(inpPulang && inpPulang.value, '17:00'),
+          jamMasukSiang: normalizeTimeHHmm(inpMasukSiang && inpMasukSiang.value, '13:00'),
+          toleransiMenitSiang: inpTolSiang ? (parseInt(inpTolSiang.value || 0, 10) || 0) : 0,
+          jamPulangSiang: normalizeTimeHHmm(inpPulangSiang && inpPulangSiang.value, '21:00'),
+          nominalSanksi: inpSanksi ? (parseInt(inpSanksi.value || 25000, 10) || 0) : 25000
+        };
 
-        if (inpMasukSiang && inpMasukSiang.value) state.settings.jamMasukSiang = inpMasukSiang.value;
-        if (inpTolSiang) state.settings.toleransiMenitSiang = parseInt(inpTolSiang.value || 0, 10);
-        if (inpPulangSiang && inpPulangSiang.value) state.settings.jamPulangSiang = inpPulangSiang.value;
-        if (inpSanksi) state.settings.nominalSanksi = parseInt(inpSanksi.value || 25000, 10);
+        if (targetBranchId && targetBranchId !== 'GLOBAL') {
+          if (!state.settings.branchShifts || typeof state.settings.branchShifts !== 'object') {
+            state.settings.branchShifts = {};
+          }
+          state.settings.branchShifts[targetBranchId] = payloadShift;
+        } else {
+          state.settings.jamMasukPagi = payloadShift.jamMasukPagi;
+          state.settings.toleransiMenitPagi = payloadShift.toleransiMenitPagi;
+          state.settings.jamPulangPagi = payloadShift.jamPulangPagi;
+          state.settings.jamMasuk = payloadShift.jamMasuk;
+          state.settings.toleransiMenit = payloadShift.toleransiMenit;
+          state.settings.jamPulang = payloadShift.jamPulang;
+          state.settings.jamMasukSiang = payloadShift.jamMasukSiang;
+          state.settings.toleransiMenitSiang = payloadShift.toleransiMenitSiang;
+          state.settings.jamPulangSiang = payloadShift.jamPulangSiang;
+          state.settings.nominalSanksi = payloadShift.nominalSanksi;
+        }
 
         saveState('settings');
         updateSessionUI();
+        populateSettingsInputs();
+        renderEmployeesTable();
+        renderReportTable();
         dispatchSettingsToGas(state.settings);
-        const sanksiFormatted = Number(state.settings.nominalSanksi || 25000).toLocaleString('id-ID');
-        showToast(('✅ Pengaturan jam kerja (Pagi: ' + (state.settings.jamMasuk) + '-' + (state.settings.jamPulang) + ', Siang: ' + (state.settings.jamMasukSiang || '13:00') + '-' + (state.settings.jamPulangSiang || '21:00') + ', Sanksi: Rp ' + (sanksiFormatted) + ') berhasil disimpan & disinkronkan ke Google Sheets!'), 'toast-success');
+
+        const bObj = targetBranchId !== 'GLOBAL' ? state.branches.find(b => b.id === targetBranchId) : null;
+        const targetLabel = bObj ? bObj.code : 'Standar Global';
+        showToast(('✅ Pengaturan 3 Shift [' + targetLabel + '] disimpan! Pagi: ' + payloadShift.jamMasukPagi + '-' + payloadShift.jamPulangPagi + ', Normal: ' + payloadShift.jamMasuk + '-' + payloadShift.jamPulang + ', Siang: ' + payloadShift.jamMasukSiang + '-' + payloadShift.jamPulangSiang), 'toast-success');
       });
     }
 
@@ -5021,14 +5264,22 @@
       btnSaveEmp.addEventListener('click', saveEmployeeFromModal);
     }
 
-    // Modal Shift Toggle Buttons
+    // Modal Shift Toggle Buttons (3 shifts: PAGI, NORMAL, SIANG)
     const btnOptShiftPagi = document.getElementById('btnOptShiftPagi');
+    const btnOptShiftNormal = document.getElementById('btnOptShiftNormal');
     const btnOptShiftSiang = document.getElementById('btnOptShiftSiang');
+    const selEmpCabang = document.getElementById('empCabang');
     if (btnOptShiftPagi) {
       btnOptShiftPagi.addEventListener('click', () => setModalShiftSelection('PAGI'));
     }
+    if (btnOptShiftNormal) {
+      btnOptShiftNormal.addEventListener('click', () => setModalShiftSelection('NORMAL'));
+    }
     if (btnOptShiftSiang) {
       btnOptShiftSiang.addEventListener('click', () => setModalShiftSelection('SIANG'));
+    }
+    if (selEmpCabang) {
+      selEmpCabang.addEventListener('change', () => updateModalShiftButtonLabels(selEmpCabang.value));
     }
 
     // Tombol Scan di Modal Karyawan
@@ -5258,6 +5509,7 @@
     setupCopyAllBranchLinksWa();
     renderWaLogs();
     updateWaBadgeCount();
+    populateSettingsInputs();
   }
 
   // ============================================================
