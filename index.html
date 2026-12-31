@@ -12,7 +12,8 @@
   <meta property="og:title" content="Sistem Absensi RFID - AHASS DJ JAYA MOTOR">
   <meta property="og:description" content="Sistem Absensi RFID Realtime, Geofencing GPS 10 Meter &amp; Rekapitulasi 10 Cabang Bengkel Resmi Honda AHASS DJ Jaya Motor.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="icons/icon-512.png">
+  <meta property="og:url" content="https://ahass14066part-lgtm.github.io/absensi-ahass-dj-jaya/">
+  <meta property="og:image" content="https://ahass14066part-lgtm.github.io/absensi-ahass-dj-jaya/icons/icon-512.png">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
   <link rel="shortcut icon" type="image/png" href="icons/favicon-64.png">
@@ -1060,8 +1061,9 @@
             <div class="form-group">
               <label for="filterKaryawanShift">Shift Kerja:</label>
               <select id="filterKaryawanShift" class="form-control">
-                <option value="ALL">Semua Shift (Pagi &amp; Siang)</option>
-                <option value="PAGI">☀️ Hanya Shift Pagi</option>
+                <option value="ALL">Semua Shift (Pagi, Normal, Siang)</option>
+                <option value="PAGI">🌅 Hanya Shift Pagi</option>
+                <option value="NORMAL">🏢 Hanya Shift Normal</option>
                 <option value="SIANG">🌙 Hanya Shift Siang</option>
               </select>
             </div>
@@ -1248,74 +1250,123 @@
 
           <!-- Jam Kerja Bengkel Card -->
           <div class="kiosk-card">
-            <div class="card-header">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
               <div class="card-title">
                 <span class="card-icon">⏰</span>
-                <span>JAM OPERASIONAL & SHIFT KERJA BENGKEL</span>
+                <span>JAM OPERASIONAL &amp; 3 SHIFT KERJA PER CABANG</span>
               </div>
+              <span class="badge badge-info" id="setShiftBranchBadge">STANDAR GLOBAL</span>
             </div>
             <div class="card-body">
+              <!-- Target Cabang Selector -->
+              <div class="form-group mb-3 p-3 rounded" style="background: rgba(14, 165, 233, 0.08); border: 1px solid rgba(14, 165, 233, 0.25);">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                  <label for="setShiftBranchSelect" style="margin: 0; font-weight: 700; color: #38bdf8;">🏢 Pilih Cabang yang Diatur:</label>
+                  <button type="button" class="btn btn-sm btn-outline-warning d-none" id="btnResetBranchShift" style="font-size: 0.72rem; padding: 3px 9px;">🔄 Reset ke Standar Global</button>
+                </div>
+                <select id="setShiftBranchSelect" class="form-control">
+                  <option value="GLOBAL">-- STANDAR DEFAULT SEMUA CABANG --</option>
+                </select>
+                <small class="form-hint" id="setShiftBranchHint">Mengatur standar jam default untuk cabang yang belum disetel khusus.</small>
+              </div>
+
               <!-- Section 1: Shift Pagi -->
               <div class="shift-settings-section">
-                <div class="shift-settings-heading">
-                  <span class="badge badge-primary">SHIFT PAGI (NORMAL)</span>
+                <div class="shift-settings-heading mb-2">
+                  <span class="badge badge-primary" style="background: rgba(14, 165, 233, 0.2); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.45);">🌅 SHIFT PAGI</span>
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group mb-2">
+                    <label for="setJamMasukPagi">Jam Masuk Pagi:</label>
+                    <input type="time" id="setJamMasukPagi" class="form-control" value="07:00">
+                  </div>
+                  <div class="form-group mb-2">
+                    <label for="setJamPulangPagi">Jam Pulang Pagi:</label>
+                    <input type="time" id="setJamPulangPagi" class="form-control" value="15:00">
+                  </div>
                 </div>
                 <div class="form-group mb-3">
-                  <label for="setJamMasuk">Jam Masuk Standar Pagi (WIB):</label>
-                  <input type="time" id="setJamMasuk" class="form-control" value="08:00">
-                  <small class="form-hint">Karyawan yang tap RFID setelah jam ini langsung tercatat <strong>TERLAMBAT</strong>.</small>
+                  <label for="setToleransiMenitPagi">Toleransi Terlambat Pagi (Menit):</label>
+                  <input type="number" id="setToleransiMenitPagi" class="form-control" value="0" min="0" max="60">
                 </div>
+              </div>
 
+              <!-- Section 2: Shift Normal -->
+              <div class="shift-settings-section mt-3 pt-3" style="border-top: 1px dashed rgba(255, 255, 255, 0.15);">
+                <div class="shift-settings-heading mb-2">
+                  <span class="badge badge-success" style="background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.45);">🏢 SHIFT NORMAL</span>
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group mb-2">
+                    <label for="setJamMasuk">Jam Masuk Normal:</label>
+                    <input type="time" id="setJamMasuk" class="form-control" value="08:00">
+                  </div>
+                  <div class="form-group mb-2">
+                    <label for="setJamPulang">Jam Pulang Normal:</label>
+                    <input type="time" id="setJamPulang" class="form-control" value="17:00">
+                  </div>
+                </div>
                 <div class="form-group mb-3">
-                  <label for="setToleransiMenit">Toleransi Keterlambatan Pagi (Menit):</label>
+                  <label for="setToleransiMenit">Toleransi Terlambat Normal (Menit):</label>
                   <input type="number" id="setToleransiMenit" class="form-control" value="0" min="0" max="60">
-                  <small class="form-hint">Isi 0 jika tanpa toleransi (tepat 08:01 langsung merah).</small>
-                </div>
-
-                <div class="form-group mb-3">
-                  <label for="setJamPulang">Jam Pulang Standar Pagi (WIB):</label>
-                  <input type="time" id="setJamPulang" class="form-control" value="16:00">
-                  <small class="form-hint">Tap sebelum jam ini akan diberi keterangan <strong>PULANG LEBIH AWAL / DULUAN</strong>.</small>
                 </div>
               </div>
 
-              <!-- Section 2: Shift Siang -->
-              <div class="shift-settings-section mt-4 pt-3" style="border-top: 1px dashed rgba(255, 255, 255, 0.15);">
-                <div class="shift-settings-heading">
-                  <span class="badge badge-warning" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4);">SHIFT SIANG (SIANG - MALAM)</span>
+              <!-- Section 3: Shift Siang -->
+              <div class="shift-settings-section mt-3 pt-3" style="border-top: 1px dashed rgba(255, 255, 255, 0.15);">
+                <div class="shift-settings-heading mb-2">
+                  <span class="badge badge-warning" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.45);">🌙 SHIFT SIANG</span>
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group mb-2">
+                    <label for="setJamMasukSiang">Jam Masuk Siang:</label>
+                    <input type="time" id="setJamMasukSiang" class="form-control" value="13:00">
+                  </div>
+                  <div class="form-group mb-2">
+                    <label for="setJamPulangSiang">Jam Pulang Siang:</label>
+                    <input type="time" id="setJamPulangSiang" class="form-control" value="21:00">
+                  </div>
                 </div>
                 <div class="form-group mb-3">
-                  <label for="setJamMasukSiang">Jam Masuk Shift Siang (WIB):</label>
-                  <input type="time" id="setJamMasukSiang" class="form-control" value="13:00">
-                  <small class="form-hint">Karyawan shift siang yang tap setelah jam ini langsung tercatat <strong>TERLAMBAT</strong>.</small>
-                </div>
-
-                <div class="form-group mb-3">
-                  <label for="setToleransiMenitSiang">Toleransi Keterlambatan Siang (Menit):</label>
+                  <label for="setToleransiMenitSiang">Toleransi Terlambat Siang (Menit):</label>
                   <input type="number" id="setToleransiMenitSiang" class="form-control" value="0" min="0" max="60">
-                  <small class="form-hint">Isi 0 jika tanpa toleransi.</small>
-                </div>
-
-                <div class="form-group mb-3">
-                  <label for="setJamPulangSiang">Jam Pulang Shift Siang (WIB):</label>
-                  <input type="time" id="setJamPulangSiang" class="form-control" value="21:00">
-                  <small class="form-hint">Karyawan shift siang baru dapat tap pulang normal pada jam ini (jendela dibuka mulai 20:00 WIB).</small>
                 </div>
               </div>
 
-              <!-- Section 3: Aturan Sanksi Keterlambatan -->
-              <div class="shift-settings-section mt-4 pt-3" style="border-top: 1px dashed rgba(255, 255, 255, 0.15);">
-                <div class="shift-settings-heading">
+              <!-- Section 4: Aturan Sanksi Keterlambatan -->
+              <div class="shift-settings-section mt-3 pt-3" style="border-top: 1px dashed rgba(255, 255, 255, 0.15);">
+                <div class="shift-settings-heading mb-2">
                   <span class="badge badge-danger">💸 SANKSI DENDA KETERLAMBATAN</span>
                 </div>
                 <div class="form-group mb-3">
                   <label for="setNominalSanksi">Nominal Denda Keterlambatan (Rupiah):</label>
                   <input type="number" id="setNominalSanksi" class="form-control" value="25000" min="0" step="5000">
-                  <small class="form-hint">Standar: <strong>Rp 25.000</strong>. Otomatis disuarakan oleh mesin kiosk saat scan dan dicantumkan pada notifikasi WhatsApp keterlambatan.</small>
+                  <small class="form-hint">Standar: <strong>Rp 25.000</strong>. Otomatis disuarakan saat scan telat dan tercantum di notifikasi WhatsApp.</small>
                 </div>
               </div>
 
-              <button class="btn btn-primary w-100 mt-2" id="btnSimpanJamKerja">💾 Simpan Jam Kerja & Sanksi</button>
+              <button class="btn btn-primary w-100 mt-2" id="btnSimpanJamKerja">💾 Simpan Pengaturan Shift Cabang</button>
+
+              <!-- Ringkasan Jadwal 3 Shift 10 Cabang -->
+              <div class="mt-4 pt-3" style="border-top: 1px solid var(--border-subtle);">
+                <div style="font-size: 0.78rem; font-weight: 700; color: #e2e8f0; margin-bottom: 8px;">📋 RINGKASAN JADWAL 3 SHIFT TIAP CABANG (KLIK UNTUK UBAH)</div>
+                <div class="table-responsive" style="max-height: 250px; overflow-y: auto;">
+                  <table class="data-table" style="font-size: 0.74rem;">
+                    <thead>
+                      <tr>
+                        <th>Cabang</th>
+                        <th>🌅 Pagi</th>
+                        <th>🏢 Normal</th>
+                        <th>🌙 Siang</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="branchShiftsSummaryBody">
+                      <!-- Diisi otomatis via app.js -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -1679,17 +1730,20 @@
 
         <div class="form-group mb-3">
           <label>Shift Kerja Karyawan:</label>
-          <div class="d-flex gap-2" id="empShiftToggleGroup">
-            <button type="button" class="btn btn-primary flex-fill btn-shift-opt active" data-shift="PAGI" id="btnOptShiftPagi">
-              ☀️ Shift Pagi (08:00 - 16:00)
+          <div class="d-flex gap-2 flex-wrap" id="empShiftToggleGroup">
+            <button type="button" class="btn btn-outline-primary flex-fill btn-shift-opt" data-shift="PAGI" id="btnOptShiftPagi">
+              🌅 Shift Pagi
+            </button>
+            <button type="button" class="btn btn-primary flex-fill btn-shift-opt active" data-shift="NORMAL" id="btnOptShiftNormal">
+              🏢 Shift Normal
             </button>
             <button type="button" class="btn btn-outline-warning flex-fill btn-shift-opt" data-shift="SIANG" id="btnOptShiftSiang">
-              🌙 Shift Siang (13:00 - 21:00)
+              🌙 Shift Siang
             </button>
           </div>
-          <input type="hidden" id="empShift" value="PAGI">
-          <small class="text-muted" style="display:block; font-size:0.75rem; margin-top:4px;">
-            Menentukan standar jam masuk, batas keterlambatan, dan jam pulang yang dievaluasi saat tap RFID.
+          <input type="hidden" id="empShift" value="NORMAL">
+          <small class="text-muted" id="empShiftModalHint" style="display:block; font-size:0.75rem; margin-top:4px;">
+            Menentukan standar jam masuk, batas keterlambatan, dan jam pulang cabang saat tap RFID.
           </small>
         </div>
 
